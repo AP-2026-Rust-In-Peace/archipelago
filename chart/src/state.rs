@@ -1,7 +1,7 @@
+use crate::generation;
 use clues::Clue;
 use geometry::Cell;
 use shared::{IslandId, Params, Round, ShipId};
-use crate::generation;
 
 pub(crate) struct ShipState {
     pub(crate) id: ShipId,
@@ -9,6 +9,7 @@ pub(crate) struct ShipState {
     pub(crate) hull: u32,
     pub(crate) clues: Vec<Clue>,
     pub(crate) ally: Option<ShipId>,
+    pub(crate) outgoing_proposal: Option<ShipId>,
     pub(crate) moored_at: Option<IslandId>,
     pub(crate) sunk_round: Option<Round>,
 }
@@ -34,6 +35,7 @@ impl ShipState {
             pos,
             hull,
             ally: None,
+            outgoing_proposal: None,
             clues: Vec::new(),
             moored_at: None,
             sunk_round: None,

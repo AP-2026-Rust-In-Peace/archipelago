@@ -59,6 +59,7 @@ pub(crate) fn generate(seed: Seed, params: &Params) -> Result<GameChart, GenErro
             ships: ShipState::new_all(params),
             islands,
             round: 1,
+            report: Vec::new(),
         });
     }
 
