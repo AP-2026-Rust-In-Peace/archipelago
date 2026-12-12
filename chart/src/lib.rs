@@ -179,8 +179,21 @@ impl Chart for GameChart {
         })
     }
 
-    fn apply(&mut self, action: Self::ValidatedAction) {
-        todo!()
+    fn apply(&mut self, validated: Self::ValidatedAction) {
+        let actor = self.ship_state(validated.ship_id).unwrap();
+
+        match validated.action {
+            Action::Move { to } => todo!(),
+            Action::Moor { island } => todo!(),
+            Action::AskClue => todo!(),
+            Action::Bombard { target } => todo!(),
+            Action::ProposeAlliance { to } => todo!(),
+            Action::AcceptAlliance { proposer } => todo!(),
+            Action::BreakAlliance => todo!(),
+            Action::Declare => todo!(),
+            Action::Hold => todo!(),
+            _ => todo!(),
+        }
     }
 
     fn advance_round(&mut self) -> Vec<Report> {
