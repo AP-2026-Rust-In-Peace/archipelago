@@ -6,6 +6,7 @@ version = 4
 name = "admiralty"
 version = "0.1.0"
 dependencies = [
+ "ap-2026-common-code-conformance",
  "ap-2026-common-code-geometry",
  "ap-2026-common-code-messages",
  "ap-2026-common-code-shared",
