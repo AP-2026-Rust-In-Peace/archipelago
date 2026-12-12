@@ -173,13 +173,13 @@ impl Chart for GameChart {
             _ => unreachable!(), //?
         }
 
-        Ok(MyValidatedAction {
+        Ok(Self::ValidatedAction {
             action: *action,
             ship_id: ship,
         })
     }
 
-    fn apply(&mut self, action: MyValidatedAction) {
+    fn apply(&mut self, action: Self::ValidatedAction) {
         todo!()
     }
 
