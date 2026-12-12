@@ -197,6 +197,7 @@ impl Chart for GameChart {
     }
 
     fn advance_round(&mut self) -> Vec<Report> {
+        self.round += 1;
         todo!()
     }
 
