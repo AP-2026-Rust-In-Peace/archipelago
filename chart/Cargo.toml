@@ -11,5 +11,6 @@ views.workspace = true
 clues.workspace = true
 messages.workspace = true
 islandtrait.workspace = true
+wind.workspace = true
 rand = "0.10.4"
 rand_chacha = "0.10.0"

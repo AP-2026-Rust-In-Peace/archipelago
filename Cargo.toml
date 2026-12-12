@@ -10,3 +10,4 @@ views = { package = "ap-2026-common-code-views", git = "https://github.com/Share
 clues = { package = "ap-2026-common-code-clues", git = "https://github.com/SharedCode-UniTn-AP-2026/Common_Code-AP_2026.git", rev = "e18866e272cbddd235d22891d06b28b1ed141cc2" }
 islandtrait = { package = "ap-2026-common-code-islandtrait", git = "https://github.com/SharedCode-UniTn-AP-2026/Common_Code-AP_2026.git", rev = "e18866e272cbddd235d22891d06b28b1ed141cc2" }
 messages = { package = "ap-2026-common-code-messages", git = "https://github.com/SharedCode-UniTn-AP-2026/Common_Code-AP_2026.git", rev = "e18866e272cbddd235d22891d06b28b1ed141cc2" }
+wind = { package = "ap-2026-common-code-wind", git = "https://github.com/SharedCode-UniTn-AP-2026/Common_Code-AP_2026.git", rev = "e18866e272cbddd235d22891d06b28b1ed141cc2" }

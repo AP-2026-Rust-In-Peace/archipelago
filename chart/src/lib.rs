@@ -1,16 +1,17 @@
 #![deny(unsafe_code)]
 #![deny(clippy::pedantic)]
 
-use crate::state::ShipState;
+use crate::{generation::CORNER_DIRECTIONS, state::ShipState};
 use ::clues::Clue;
 use conformance::{Chart, GenError};
-use geometry::{Cell, DefaultMap, Map};
-use islandtrait::island::Island;
+use geometry::{Cell, DefaultMap, Map, Terrain, visible};
+use islandtrait::island::{Island, MoorResponse};
 use messages::harness_prelude::Outcome;
 use messages::messages::info_types::Action;
 use shared::{IslandId, Params, Round, Seed, ShipId};
 use std::collections::BTreeMap;
 use views::{Rejection, Report, ShipView, SpectatorView};
+use wind::wind_at;
 
 mod clues;
 mod generation;
@@ -54,8 +55,128 @@ impl Chart for GameChart {
         generation::generate(seed, params)
     }
 
-    fn validate(&self, ship: ShipId, action: &Action) -> Result<MyValidatedAction, Rejection> {
-        todo!()
+    #[allow(clippy::too_many_lines)] //TODO: remove, temporary fix
+    fn validate(&self, ship: ShipId, action: &Action) -> Result<Self::ValidatedAction, Rejection> {
+        let actor = self.ship_state(ship).unwrap();
+        if actor.is_sunk() {
+            return Err(Rejection::TargetHasSunk);
+        }
+
+        match *action {
+            Action::Move { to } => {
+                if !self.map.contains(to) {
+                    return Err(Rejection::OutsideArchipelago);
+                }
+                let dir = CORNER_DIRECTIONS
+                    .into_iter()
+                    .find(|&d| actor.pos.neighbour(d) == to)
+                    .ok_or(Rejection::NotANeighbour)?;
+
+                let terrain = self.map.terrain(to).ok_or(Rejection::OutsideArchipelago)?;
+                let is_rock = match terrain {
+                    Terrain::Clear => false,
+                    Terrain::Rock => true,
+                    Terrain::Island(_) | Terrain::Cliff => return Err(Rejection::CellIsLand),
+                };
+
+                let wind = wind_at(self.weather_seed, self.round);
+                if dir.relative_angle(wind) == 3 {
+                    return Err(Rejection::AgainstTheWind);
+                }
+
+                if let Some(occupant) = self.afloat_ship_at(to) {
+                    return Err(Rejection::CellOccupied);
+                }
+            }
+
+            Action::Moor { island } => {
+                let isl = self.island(island).ok_or(Rejection::NoBerth)?; //? underspecified?
+                let adjacent = actor
+                    .pos
+                    .neighbours()
+                    .into_iter()
+                    .any(|n| self.map.terrain(n) == Some(Terrain::Island(island)));
+                if !adjacent {
+                    return Err(Rejection::NoBerth); //? underspecified?
+                }
+                match isl.can_moor(ship) {
+                    MoorResponse::Accepted => {
+                        return Ok(MyValidatedAction {
+                            action: *action,
+                            ship_id: ship,
+                        });
+                    }
+                    MoorResponse::NoBerth => return Err(Rejection::NoBerth),
+                    MoorResponse::Refused | _ => return Err(Rejection::IslandRefused),
+                }
+            }
+
+            Action::AskClue => {
+                let island = actor.moored_at.ok_or(Rejection::NotMoored)?;
+            }
+
+            Action::Bombard { target } => {
+                if target == ship {
+                    return Err(Rejection::TargetHasSunk); //? underspecified?
+                }
+                let tgt = self.ship_state(target).unwrap();
+                if tgt.is_sunk() {
+                    return Err(Rejection::TargetHasSunk);
+                }
+                if actor.pos.distance(tgt.pos) > self.params.bombard_range {
+                    return Err(Rejection::OutOfRange);
+                }
+                if !visible(&self.map, actor.pos, tgt.pos, self.params.vision_range) {
+                    return Err(Rejection::NotVisible);
+                }
+            }
+
+            Action::ProposeAlliance { to } => {
+                if to == ship {
+                    return Err(Rejection::TargetHasSunk); //? underspecified? (AlreadyAllied is also possible)
+                }
+                let tgt = self.ship_state(to).unwrap();
+                if tgt.is_sunk() {
+                    return Err(Rejection::TargetHasSunk);
+                }
+                if actor.ally.is_some() {
+                    return Err(Rejection::AlreadyAllied { with: to }); //? underspecified?
+                }
+            }
+
+            Action::AcceptAlliance { proposer } => {
+                if proposer == ship {
+                    return Err(Rejection::TargetHasSunk); //? underspecified? (AlreadyAllied is also possible)
+                }
+                let prop = self.ship_state(proposer).unwrap();
+                if prop.is_sunk() {
+                    return Err(Rejection::TargetHasSunk);
+                }
+                if let Some(ally) = actor.ally
+                /*|| prop.ally.is_some()
+                //? shouldn't be double checked, right?*/
+                {
+                    return Err(Rejection::AlreadyAllied { with: ally });
+                }
+                //? if prop.outgoing_proposal != Some(ship) {
+                //    return Err(Rejection::NoSuchProposal);
+                //}
+            }
+
+            Action::BreakAlliance => {
+                if actor.ally.is_none() {
+                    return Err(Rejection::NotAllied);
+                }
+            }
+
+            Action::Declare | Action::Hold => {}
+            _ => unreachable!(), //?
+        }
+
+        Ok(MyValidatedAction {
+            action: *action,
+            ship_id: ship,
+        })
     }
 
     fn apply(&mut self, action: MyValidatedAction) {

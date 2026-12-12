@@ -10,7 +10,8 @@ use shared::{IslandId, Params, Seed};
 use std::collections::{BTreeMap, BTreeSet, VecDeque};
 
 const MAX_GEN_ATTEMPTS: u64 = 1000;
-const CORNER_DIRECTIONS: [Direction; 6] = [
+
+pub const CORNER_DIRECTIONS: [Direction; 6] = [
     Direction::East,
     Direction::NorthEast,
     Direction::NorthWest,
