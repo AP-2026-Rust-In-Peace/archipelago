@@ -9,8 +9,11 @@ use islandtrait::island::{Island, MoorResponse};
 use messages::harness_prelude::Outcome;
 use messages::messages::info_types::Action;
 use shared::{IslandId, Params, Round, Seed, ShipId};
-use std::collections::BTreeMap;
-use views::{Rejection, Report, ShipView, SpectatorView};
+use std::{
+    collections::{BTreeMap, BTreeSet},
+    fmt::Debug,
+};
+use views::{EntityId, KeyedSource, Rejection, Report, ShipView, SpectatorView};
 use wind::wind_at;
 
 mod clues;
@@ -47,6 +50,22 @@ impl GameChart {
 
     fn island(&self, id: IslandId) -> Option<&dyn Island> {
         self.islands.get(&id).map(AsRef::as_ref)
+    }
+}
+
+#[derive(Debug)]
+struct ShipArray<T>([Option<T>; 6]); //? change this if shipview needs to contain itself
+
+impl<T: Debug + Send> KeyedSource for ShipArray<T> {
+    type Key = ShipId;
+    type Value = Option<T>;
+
+    fn iter(&self) -> Box<dyn Iterator<Item = (Self::Key, &Self::Value)> + '_> {
+        Box::new(self.0.iter().enumerate().map(|(i, val)| (ShipId::from_index(i), val)))
+    }
+
+    fn get(&self, key: Self::Key) -> &Self::Value {
+        &self.0[key.index()]
     }
 }
 
@@ -89,7 +108,11 @@ impl Chart for GameChart {
                 };
 
                 let wind = wind_at(self.weather_seed, self.round);
-                if dir.relative_angle(wind) == 3 {
+                if dir.relative_angle(
+                    /// Ordered sequence of round reports recording actions and events observed by ships.
+                    wind,
+                ) == 3
+                {
                     return Err(Rejection::AgainstTheWind);
                 }
 
@@ -190,7 +213,7 @@ impl Chart for GameChart {
 
     fn apply(&mut self, validated: Self::ValidatedAction) {
         let mut actor: &mut ShipState = self.ship_state_mut(validated.ship_id);
-        let ship_in_view: Vec<ShipId> = vec![]; //TODO
+        let ship_in_view: Vec<ShipId> = todo!();
 
         let report: Vec<Report> = match validated.action {
             Action::Move { to } => {
@@ -233,9 +256,35 @@ impl Chart for GameChart {
         }
 
         let actor = self.ship_state(ship);
+        let range = self.params.vision_range;
+        let mut visible_cells = BTreeSet::new();
+        for c in actor.pos.disc(range) {
+            if self.map.contains(c) && visible(&self.map, actor.pos, c, range) {
+                //? is map.contains needed? ask michele
+                visible_cells.insert(c);
+            }
+        }
+        if let Some(ally_id) = actor.ally {
+            let ally = self.ship_state(ally_id);
+            if !self.is_sunken(ally.id) {
+                for c in ally.pos.disc(range) {
+                    if self.map.contains(c) && visible(&self.map, ally.pos, c, range) {
+                        //? is map.contains needed? ask michele
+                        visible_cells.insert(c);
+                    }
+                }
+            }
+        }
+
+        let mut visible_ships: [Option<Cell>; 6] = [None; 6]; //TODO: probably change array to map
+        self.ships.iter().enumerate().for_each(|(i, s)| {
+            if (self.is_sunken(s.id) && visible_cells.contains(&s.pos)) {
+                visible_ships[i] = Some(s.pos);
+            }
+        });
 
         Some(ShipView {
-            ship_position: todo!(),
+            ship_position: Box::new(ShipArray(visible_ships)),
             ship_status: actor.get_ship_status(),
         })
     }
