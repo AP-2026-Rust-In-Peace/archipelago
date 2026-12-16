@@ -4,3 +4,9 @@ version = "0.1.0"
 edition = "2024"
 
 [dependencies]
+chart.path = "../chart"
+messages.workspace = true
+conformance.workspace = true
+shared.workspace = true
+geometry.workspace = true
+views.workspace = true
