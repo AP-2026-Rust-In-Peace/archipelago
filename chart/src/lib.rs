@@ -28,6 +28,7 @@ pub struct GameChart {
     ships: [ShipState; 6],
     islands: BTreeMap<IslandId, Box<dyn Island>>,
     round: Round,
+    last_report: Vec<Report>,
     report: Vec<Report>,
 }
 
@@ -245,9 +246,9 @@ impl Chart for GameChart {
 
     fn advance_round(&mut self) -> Vec<Report> {
         self.round += 1;
-        let report = self.report.clone();
+        self.last_report = self.report.clone();
         self.report.clear();
-        report
+        self.last_report.clone()
     }
 
     fn view_for(&self, ship: ShipId) -> Option<ShipView> {
@@ -290,7 +291,32 @@ impl Chart for GameChart {
     }
 
     fn spectator_view(&self) -> SpectatorView {
-        todo!()
+        //TODO: should probably implement ShipArray directly
+        let mut ship_position: [Option<Cell>; 6] = [None; 6];
+        self.ships.iter().enumerate().for_each(|(i, s)| {
+            if (self.is_sunken(s.id)) {
+                ship_position[i] = Some(s.pos);
+            }
+        });
+
+        let mut ship_views: [Option<ShipView>; 6] = [const { None }; 6];
+        self.ships
+            .iter()
+            .enumerate()
+            .for_each(|(i, s)| ship_views[i] = self.view_for(s.id));
+
+        //? hacky?
+        let events = if self.report.is_empty() {
+            self.last_report.clone()
+        } else {
+            self.report.clone()
+        };
+
+        SpectatorView {
+            ship_position: Box::new(ShipArray(ship_position)),
+            ship_views: Box::new(ShipArray(ship_views)),
+            events,
+        }
     }
 
     fn outcome(&self) -> Option<Outcome> {
