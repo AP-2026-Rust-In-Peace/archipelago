@@ -5,7 +5,7 @@ use crate::{generation::CORNER_DIRECTIONS, state::ShipState};
 use ::clues::Clue;
 use conformance::{Chart, GenError};
 use geometry::{Cell, DefaultMap, Map, Terrain, visible};
-use islandtrait::island::{Island, MoorResponse};
+use islandtrait::island::{HistoryResponse, Island, IslandResponse, MoorResponse, RepairHullResponse};
 use messages::harness_prelude::Outcome;
 use messages::messages::info_types::Action;
 use shared::{IslandId, Params, Round, Seed, ShipId};
@@ -13,7 +13,7 @@ use std::{
     collections::{BTreeMap, BTreeSet},
     fmt::Debug,
 };
-use views::{EntityId, KeyedSource, Rejection, Report, ShipView, SpectatorView};
+use views::{EntityId, Event, KeyedSource, Rejection, Report, ShipView, SpectatorView};
 use wind::wind_at;
 
 mod clues;
@@ -30,6 +30,8 @@ pub struct GameChart {
     round: Round,
     last_report: Vec<Report>,
     report: Vec<Report>,
+    outcome: Option<Outcome>,
+    world_clues: Vec<Clue>,
 }
 
 impl GameChart {
@@ -212,36 +214,312 @@ impl Chart for GameChart {
         })
     }
 
+    #[allow(clippy::too_many_lines)]
     fn apply(&mut self, validated: Self::ValidatedAction) {
-        let mut actor: &mut ShipState = self.ship_state_mut(validated.ship_id);
-        let ship_in_view: Vec<ShipId> = todo!();
+        let ship_id = validated.ship_id;
+        if usize::from(ship_id.0) >= self.ships.len() || self.is_sunken(ship_id) {
+            return;
+        }
 
-        let report: Vec<Report> = match validated.action {
+        let range = self.params.vision_range;
+        let round = self.round;
+
+        match validated.action {
             Action::Move { to } => {
-                actor.pos = to;
-                Vec::new()
-            }
-            Action::Moor { island } => todo!(),
-            Action::AskClue => todo!(),
-            Action::Bombard { target } => {
-                self.ship_state_mut(target).hull -= 1;
-                /*vec![
-                    Report {
-                        to: BTreeSet::from(ship_in_view),
-                        event: Event::Hit { target, hull_left:  }
-                    },
-                ]*/
-                todo!()
-            }
-            Action::ProposeAlliance { to } => todo!(),
-            Action::AcceptAlliance { proposer } => todo!(),
-            Action::BreakAlliance => todo!(),
-            Action::Declare => todo!(),
-            Action::Hold => todo!(),
-            _ => todo!(),
-        };
+                if let Some(island_id) = self.ship_state_mut(ship_id).moored_at.take()
+                    && let Some(isl) = self.islands.get_mut(&island_id)
+                {
+                    isl.leave_berth(ship_id);
+                }
 
-        self.report.extend(report);
+                self.ship_state_mut(ship_id).pos = to;
+
+                if self.map.terrain(to) == Some(Terrain::Rock) {
+                    let observers: BTreeSet<ShipId> = self
+                        .ships
+                        .iter()
+                        .filter(|s| {
+                            !self.is_sunken(s.id)
+                                && (visible(&self.map, s.pos, to, range)
+                                    || s.ally.is_some_and(|a| {
+                                        let ally = self.ship_state(a);
+                                        !self.is_sunken(ally.id) && visible(&self.map, ally.pos, to, range)
+                                    }))
+                        })
+                        .map(|s| s.id)
+                        .collect();
+
+                    self.report.push(Report {
+                        to: observers.clone(),
+                        event: Event::StruckRock { ship: ship_id },
+                    });
+
+                    let rock_damage = self.params.hull_strength.div_ceil(2);
+                    let hull_left = {
+                        let actor = self.ship_state_mut(ship_id);
+                        actor.hull = actor.hull.saturating_sub(rock_damage);
+                        actor.hull
+                    };
+
+                    if hull_left == 0 {
+                        let mut sunk_to = observers;
+                        sunk_to.insert(ship_id);
+
+                        let full_count = u8::try_from(
+                            self.ship_state(ship_id)
+                                .clues
+                                .iter()
+                                .filter(|c| self.world_clues.contains(c))
+                                .count(),
+                        )
+                        .unwrap_or(u8::MAX);
+
+                        let ally_opt = {
+                            let actor = self.ship_state_mut(ship_id);
+                            actor.sunk_round = Some(round);
+                            actor.full_clues_when_sunk = Some(full_count);
+                            actor.outgoing_proposal = None;
+                            actor.clues.clear();
+                            actor.ally.take()
+                        };
+
+                        if let Some(ally_id) = ally_opt {
+                            self.ship_state_mut(ally_id).ally = None;
+                        }
+                        for s in &mut self.ships {
+                            if s.outgoing_proposal == Some(ship_id) {
+                                s.outgoing_proposal = None;
+                            }
+                        }
+
+                        self.report.push(Report {
+                            to: sunk_to,
+                            event: Event::Sunk {
+                                ship: ship_id,
+                                by: None,
+                            },
+                        });
+                    }
+                }
+            }
+
+            Action::Moor { island } => {
+                self.ship_state_mut(ship_id).moored_at = Some(island);
+                let private = BTreeSet::from([ship_id]);
+                self.report.push(Report {
+                    to: private.clone(),
+                    event: Event::Moored { island },
+                });
+
+                let island_responses = self.islands.get_mut(&island).map(|isl| {
+                    isl.moor(ship_id);
+                    (isl.repair_hull(ship_id), isl.ask_history(ship_id))
+                });
+
+                if let Some((repair_resp, history_resp)) = island_responses {
+                    if let RepairHullResponse::Accepted(points) = repair_resp {
+                        let max_hull = self.params.hull_strength;
+                        let new_hull = {
+                            let actor = self.ship_state_mut(ship_id);
+                            actor.hull = actor.hull.saturating_add(points).min(max_hull);
+                            actor.hull
+                        };
+                        self.report.push(Report {
+                            to: private.clone(),
+                            event: Event::Repaired { island, hull: new_hull },
+                        });
+                    }
+
+                    if let HistoryResponse::Accepted(mut visits) = history_resp {
+                        visits.retain(|id, _| usize::from(id.0) < self.ships.len());
+                        self.report.push(Report {
+                            to: private,
+                            event: Event::Visitors { island, visits },
+                        });
+                    }
+                }
+            }
+
+            Action::AskClue => {
+                if let Some(island) = self.ship_state(ship_id).moored_at
+                    && let Some(isl) = self.islands.get_mut(&island)
+                {
+                    let answer = isl.ask_clue(ship_id);
+                    if let IslandResponse::Respond(clue) = &answer {
+                        let actor = self.ship_state_mut(ship_id);
+                        if !actor.clues.contains(clue) {
+                            actor.clues.insert(*clue);
+                        }
+                    }
+                    self.report.push(Report {
+                        to: BTreeSet::from([ship_id]),
+                        event: Event::Answered { island, answer },
+                    });
+                }
+            }
+
+            Action::Bombard { target } => {
+                let tgt_pos = self.ship_state(target).pos;
+                let observers: BTreeSet<ShipId> = self
+                    .ships
+                    .iter()
+                    .filter(|s| {
+                        !self.is_sunken(s.id)
+                            && (visible(&self.map, s.pos, tgt_pos, range)
+                                || s.ally.is_some_and(|a| {
+                                    let ally = self.ship_state(a);
+                                    !self.is_sunken(ally.id) && visible(&self.map, ally.pos, tgt_pos, range)
+                                }))
+                    })
+                    .map(|s| s.id)
+                    .collect();
+
+                self.report.push(Report {
+                    to: observers.clone(),
+                    event: Event::Fired { by: ship_id, target },
+                });
+
+                let hull_left = {
+                    let tgt = self.ship_state_mut(target);
+                    tgt.hull = tgt.hull.saturating_sub(1);
+                    tgt.hull
+                };
+
+                self.report.push(Report {
+                    to: observers.clone(),
+                    event: Event::Hit { target, hull_left },
+                });
+
+                if hull_left == 0 {
+                    let mut sunk_to = observers;
+                    sunk_to.insert(target);
+
+                    let full_count = u8::try_from(
+                        self.ship_state(target)
+                            .clues
+                            .iter()
+                            .filter(|c| self.world_clues.contains(c))
+                            .count(),
+                    )
+                    .unwrap_or(u8::MAX);
+
+                    let (stolen, ally_opt, moored_opt) = {
+                        let tgt = self.ship_state_mut(target);
+                        tgt.sunk_round = Some(round);
+                        tgt.full_clues_when_sunk = Some(full_count);
+                        tgt.outgoing_proposal = None;
+                        (std::mem::take(&mut tgt.clues), tgt.ally.take(), tgt.moored_at.take())
+                    };
+
+                    if let Some(island_id) = moored_opt
+                        && let Some(isl) = self.islands.get_mut(&island_id)
+                    {
+                        isl.leave_berth(target);
+                    }
+                    if let Some(ally_id) = ally_opt {
+                        self.ship_state_mut(ally_id).ally = None;
+                    }
+                    for s in &mut self.ships {
+                        if s.outgoing_proposal == Some(target) {
+                            s.outgoing_proposal = None;
+                        }
+                    }
+
+                    let inherited_set: BTreeSet<Clue> = stolen.into_iter().collect();
+                    let killer = self.ship_state_mut(ship_id);
+                    for &c in &inherited_set {
+                        if !killer.clues.contains(&c) {
+                            killer.clues.insert(c);
+                        }
+                    }
+
+                    self.report.push(Report {
+                        to: BTreeSet::from([ship_id]),
+                        event: Event::Inherited {
+                            from: target,
+                            clues: inherited_set,
+                        },
+                    });
+                    self.report.push(Report {
+                        to: sunk_to,
+                        event: Event::Sunk {
+                            ship: target,
+                            by: Some(ship_id),
+                        },
+                    });
+                }
+            }
+
+            Action::ProposeAlliance { to } => {
+                self.ship_state_mut(ship_id).outgoing_proposal = Some(to);
+            }
+
+            Action::AcceptAlliance { proposer } => {
+                {
+                    let accepter = self.ship_state_mut(ship_id);
+                    accepter.ally = Some(proposer);
+                    accepter.outgoing_proposal = None;
+                }
+                {
+                    let prop = self.ship_state_mut(proposer);
+                    prop.ally = Some(ship_id);
+                    prop.outgoing_proposal = None;
+                }
+
+                let afloat: BTreeSet<ShipId> = self
+                    .ships
+                    .iter()
+                    .filter(|s| !self.is_sunken(s.id))
+                    .map(|s| s.id)
+                    .collect();
+                self.report.push(Report {
+                    to: afloat,
+                    event: Event::AllianceFormed {
+                        proposer,
+                        accepter: ship_id,
+                    },
+                });
+            }
+
+            Action::BreakAlliance => {
+                if let Some(with) = self.ship_state_mut(ship_id).ally.take() {
+                    self.ship_state_mut(with).ally = None;
+                    let afloat: BTreeSet<ShipId> = self
+                        .ships
+                        .iter()
+                        .filter(|s| !self.is_sunken(s.id))
+                        .map(|s| s.id)
+                        .collect();
+                    self.report.push(Report {
+                        to: afloat,
+                        event: Event::AllianceBroken { by: ship_id, with },
+                    });
+                }
+            }
+
+            Action::Declare => {
+                let cell = self.ship_state(ship_id).pos;
+                let afloat: BTreeSet<ShipId> = self
+                    .ships
+                    .iter()
+                    .filter(|s| !self.is_sunken(s.id))
+                    .map(|s| s.id)
+                    .collect();
+                self.report.push(Report {
+                    to: afloat,
+                    event: Event::Declared { ship: ship_id, cell },
+                });
+
+                if cell == self.treasure {
+                    self.outcome = Some(Outcome::Declared {
+                        winner: ship_id,
+                        treasure: self.treasure,
+                    });
+                }
+            }
+
+            _ => {} // also chatches Hold.
+        }
     }
 
     fn advance_round(&mut self) -> Vec<Report> {
@@ -320,7 +598,7 @@ impl Chart for GameChart {
     }
 
     fn outcome(&self) -> Option<Outcome> {
-        todo!()
+        self.outcome.clone()
     }
 
     fn params(&self) -> Params {

@@ -6,6 +6,7 @@ use geometry::Cell;
 use shared::{IslandId, Params, Round, ShipId};
 use views::ShipStatus;
 
+#[derive(Clone)]
 pub(crate) struct ShipState {
     pub(crate) id: ShipId,
     pub(crate) pos: Cell,
@@ -15,6 +16,7 @@ pub(crate) struct ShipState {
     pub(crate) outgoing_proposal: Option<ShipId>,
     pub(crate) moored_at: Option<IslandId>,
     pub(crate) sunk_round: Option<Round>,
+    pub(crate) full_clues_when_sunk: Option<u8>,
 }
 
 impl ShipState {
@@ -42,6 +44,7 @@ impl ShipState {
             clues: BTreeSet::new(),
             moored_at: None,
             sunk_round: None,
+            full_clues_when_sunk: None,
         }
     }
 
@@ -61,4 +64,6 @@ impl ShipState {
             }
         }
     }
+
+    //TODO: reconsider is_sunk
 }

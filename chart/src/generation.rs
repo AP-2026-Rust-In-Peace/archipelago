@@ -61,6 +61,8 @@ pub(crate) fn generate(seed: Seed, params: &Params) -> Result<GameChart, GenErro
             round: 1,
             last_report: Vec::new(),
             report: Vec::new(),
+            outcome: None,
+            world_clues: Vec::new(), //TODO: full clues given to the islands need to be saved here
         });
     }
 
