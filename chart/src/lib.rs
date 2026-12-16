@@ -54,6 +54,12 @@ impl GameChart {
     fn island(&self, id: IslandId) -> Option<&dyn Island> {
         self.islands.get(&id).map(AsRef::as_ref)
     }
+
+    //TODO: remove, hacky
+    #[must_use]
+    pub fn map_as_default_map(&self) -> &DefaultMap {
+        &self.map
+    }
 }
 
 #[derive(Debug)]
