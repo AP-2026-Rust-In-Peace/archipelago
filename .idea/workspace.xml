@@ -1,0 +1,150 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<project version="4">
+  <component name="AutoImportSettings">
+    <option name="autoReloadType" value="ALL" />
+  </component>
+  <component name="ChangeListManager">
+    <list default="true" id="b8d4cd79-0f17-4a0a-b716-4612d124ea23" name="Changes" comment="" />
+    <option name="SHOW_DIALOG" value="false" />
+    <option name="HIGHLIGHT_CONFLICTS" value="true" />
+    <option name="HIGHLIGHT_NON_ACTIVE_CHANGELIST" value="false" />
+    <option name="LAST_RESOLUTION" value="IGNORE" />
+  </component>
+  <component name="ExecutionTargetManager" SELECTED_TARGET="RsBuildProfile:test" />
+  <component name="Git.Settings">
+    <option name="RECENT_GIT_ROOT_PATH" value="$PROJECT_DIR$" />
+  </component>
+  <component name="GitHubPullRequestSearchHistory">{
+  &quot;lastFilter&quot;: {
+    &quot;state&quot;: &quot;OPEN&quot;,
+    &quot;assignee&quot;: &quot;FilioPD&quot;
+  }
+}</component>
+  <component name="GithubPullRequestsUISettings">{
+  &quot;selectedUrlAndAccountId&quot;: {
+    &quot;url&quot;: &quot;https://github.com/AssortedMine70/AP-2026-Rust-In-Peace.git&quot;,
+    &quot;accountId&quot;: &quot;332a04a2-92d2-4dec-a700-394b422c13e0&quot;
+  }
+}</component>
+  <component name="MacroExpansionManager">
+    <option name="directoryName" value="MV2cNnr3" />
+  </component>
+  <component name="NextEditCompletionFeaturesState">
+    <decayedCancelled>
+      <entry key="MS100" value="1.5530982119056915" />
+      <entry key="MS500" value="3.6897603834130024" />
+      <entry key="S2" value="7.37837772463025" />
+      <entry key="S5" value="11.089511146835278" />
+      <entry key="S10" value="13.194151474638613" />
+      <entry key="S30" value="15.761193250109299" />
+      <entry key="S60" value="18.552065304715022" />
+      <entry key="M2" value="21.81153251907798" />
+      <entry key="M5" value="25.033950660086628" />
+      <entry key="M10" value="26.419741435065067" />
+      <entry key="M15" value="26.923566949007903" />
+      <entry key="M30" value="27.449970833746463" />
+      <entry key="H1" value="27.721964951477123" />
+      <entry key="H2" value="27.860218778199332" />
+      <entry key="H4" value="27.929917381383905" />
+      <entry key="D1" value="27.988292803375362" />
+      <entry key="W1" value="27.99832688677885" />
+    </decayedCancelled>
+    <decayedSelected>
+      <entry key="MS100" value="0.0" />
+      <entry key="MS500" value="0.0" />
+      <entry key="S2" value="0.0" />
+      <entry key="S5" value="0.0" />
+      <entry key="S10" value="0.0" />
+      <entry key="S30" value="0.0" />
+      <entry key="S60" value="0.0" />
+      <entry key="M2" value="0.0" />
+      <entry key="M5" value="0.0" />
+      <entry key="M10" value="0.0" />
+      <entry key="M15" value="0.0" />
+      <entry key="M30" value="0.0" />
+      <entry key="H1" value="0.0" />
+      <entry key="H2" value="0.0" />
+      <entry key="H4" value="0.0" />
+      <entry key="D1" value="0.0" />
+      <entry key="W1" value="0.0" />
+    </decayedSelected>
+    <decayedShown>
+      <entry key="MS100" value="1.4943081550801793" />
+      <entry key="MS500" value="3.655461884304572" />
+      <entry key="S2" value="7.361358858154803" />
+      <entry key="S5" value="11.079480302294295" />
+      <entry key="S10" value="13.188225094451811" />
+      <entry key="S30" value="15.758824546995912" />
+      <entry key="S60" value="18.55064633589958" />
+      <entry key="M2" value="21.810683729202413" />
+      <entry key="M5" value="25.03355578886692" />
+      <entry key="M10" value="26.419532077247954" />
+      <entry key="M15" value="26.923424486125935" />
+      <entry key="M30" value="27.44989809169724" />
+      <entry key="H1" value="27.721928190124277" />
+      <entry key="H2" value="27.86020029831401" />
+      <entry key="H4" value="27.929908116432976" />
+      <entry key="D1" value="27.988291255725898" />
+      <entry key="W1" value="27.998326665600345" />
+    </decayedShown>
+  </component>
+  <component name="ProjectColorInfo">{
+  &quot;associatedIndex&quot;: 7,
+  &quot;fromUser&quot;: false
+}</component>
+  <component name="ProjectId" id="3NEVLRxul1XkwDBJXaPrxierFnb" />
+  <component name="ProjectViewState">
+    <option name="hideEmptyMiddlePackages" value="true" />
+    <option name="showLibraryContents" value="true" />
+  </component>
+  <component name="PropertiesComponent"><![CDATA[{
+  "keyToString": {
+    "ModuleVcsDetector.initialDetectionPerformed": "true",
+    "RunOnceActivity.ShowReadmeOnStart": "true",
+    "RunOnceActivity.git.unshallow": "true",
+    "RunOnceActivity.rust.reset.selective.auto.import": "true",
+    "RunOnceActivity.typescript.service.memoryLimit.init": "true",
+    "git-widget-placeholder": "chart",
+    "last_opened_file_path": "/home/filio/Documents/AP-Project",
+    "nodejs_package_manager_path": "npm",
+    "org.rust.cargo.project.model.PROJECT_DISCOVERY": "true",
+    "org.rust.first.attach.projects": "true"
+  }
+}]]></component>
+  <component name="RunManager">
+    <configuration name="Test AP-2026-Rust-In-Peace" type="CargoCommandRunConfiguration" factoryName="Cargo Command">
+      <option name="buildProfileId" value="test" />
+      <option name="command" value="test --workspace" />
+      <option name="workingDirectory" value="file://$PROJECT_DIR$" />
+      <envs />
+      <option name="emulateTerminal" value="true" />
+      <option name="channel" value="DEFAULT" />
+      <option name="requiredFeatures" value="true" />
+      <option name="allFeatures" value="false" />
+      <option name="withSudo" value="false" />
+      <option name="buildTarget" value="REMOTE" />
+      <option name="backtrace" value="SHORT" />
+      <option name="isRedirectInput" value="false" />
+      <option name="redirectInputPath" value="" />
+      <method v="2">
+        <option name="CARGO.BUILD_TASK_PROVIDER" enabled="true" />
+      </method>
+    </configuration>
+  </component>
+  <component name="RustProjectSettings">
+    <option name="toolchainHomeDirectory" value="$USER_HOME$/.cargo/bin" />
+  </component>
+  <component name="TaskManager">
+    <task active="true" id="Default" summary="Default task">
+      <changelist id="b8d4cd79-0f17-4a0a-b716-4612d124ea23" name="Changes" comment="" />
+      <created>1796812157766</created>
+      <option name="number" value="Default" />
+      <option name="presentableId" value="Default" />
+      <updated>1796812157766</updated>
+    </task>
+    <servers />
+  </component>
+  <component name="TypeScriptGeneratedFilesManager">
+    <option name="version" value="3" />
+  </component>
+</project>
