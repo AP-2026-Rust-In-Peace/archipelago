@@ -10,7 +10,8 @@ use shared::{IslandId, Params, Seed};
 use std::collections::{BTreeMap, BTreeSet, VecDeque};
 
 const MAX_GEN_ATTEMPTS: u64 = 1000;
-const CORNER_DIRECTIONS: [Direction; 6] = [
+
+pub const CORNER_DIRECTIONS: [Direction; 6] = [
     Direction::East,
     Direction::NorthEast,
     Direction::NorthWest,
@@ -58,6 +59,10 @@ pub(crate) fn generate(seed: Seed, params: &Params) -> Result<GameChart, GenErro
             ships: ShipState::new_all(params),
             islands,
             round: 1,
+            last_report: Vec::new(),
+            report: Vec::new(),
+            outcome: None,
+            world_clues: Vec::new(), //TODO: full clues given to the islands need to be saved here
         });
     }
 
