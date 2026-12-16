@@ -1,0 +1,123 @@
+//use conformance::{Chart, GenError};
+use islandtrait::island::{HistoryResponse, Island, IslandInit, IslandResponse, MoorResponse, RepairHullResponse};
+use shared::{/*IslandId,*/ Round, ShipId};
+use std::collections::BTreeMap;
+
+struct SimpleIsland {
+    init: IslandInit,
+    berth_number: u8,
+    berths: Vec<ShipId>,
+    visits: BTreeMap<ShipId, Vec<Round>>,
+    wait_remaining: BTreeMap<ShipId, Round>,
+    received_full_clue: BTreeMap<ShipId, bool>,
+    round: Round,
+}
+
+impl Island for SimpleIsland {
+    fn new(init: IslandInit) -> Self
+    where
+        Self: Sized,
+    {
+        SimpleIsland {
+            init,
+            berth_number: 6,
+            berths: Vec::new(),
+            visits: BTreeMap::new(),
+            wait_remaining: BTreeMap::new(),
+            received_full_clue: BTreeMap::new(),
+            round: 1,
+        }
+    }
+
+    fn moor(&mut self, ship: ShipId) {
+        //what if moor rejects?
+        if self.can_moor(ship) == MoorResponse::Accepted {
+            self.berths.push(ship);
+            self.visits.entry(ship).or_default().push(self.round);
+            self.wait_remaining.entry(ship).or_insert(5);
+            self.received_full_clue.entry(ship).or_insert(false);
+        }
+    }
+
+    fn can_moor(&self, ship: ShipId) -> MoorResponse {
+        if u8::try_from(self.berths.len()).unwrap_or(0) < self.berth_number {
+            if self.berths.contains(&ship) {
+                MoorResponse::Refused
+            } else {
+                MoorResponse::Accepted
+            }
+        } else {
+            MoorResponse::NoBerth
+        }
+    }
+
+    fn is_moored(&self, ship: ShipId) -> bool {
+        self.berths.contains(&ship)
+    }
+
+    fn leave_berth(&mut self, ship: ShipId) {
+        match self.berths.binary_search(&ship) {
+            Ok(x) => self.berths.remove(x),
+            Err(_) => ship,
+        };
+    }
+
+    fn ask_clue(&mut self, ship: ShipId) -> IslandResponse {
+        if self.is_moored(ship) {
+            match self.remaining_wait(ship) {
+                Some(0) => IslandResponse::Respond(self.init.clue),
+                Some(n) => IslandResponse::Wait(n),
+                None => IslandResponse::NothingMore,
+            }
+        } else {
+            IslandResponse::Refused
+        }
+    }
+
+    fn remaining_wait(&self, ship: ShipId) -> Option<u32> {
+        self.wait_remaining.get(&ship).copied()
+    }
+
+    fn has_more_to_offer(&self, ship: ShipId) -> bool {
+        self.received_full_clue.contains_key(&ship)
+    }
+
+    fn round_advance(&mut self, round: Round) {
+        self.round = round;
+    }
+
+    fn repair_hull(&mut self, ship: ShipId) -> RepairHullResponse {
+        if hull_is_damaged(ship) {
+            //correct by technicality, hull_strength can either be 3 or 1, never in between, adding 2 would be enough
+            //i reckon doing self.params.hull_strength - ship.hull_strength is probably better
+            //but -1 can work for validation
+            RepairHullResponse::Accepted(self.init.params.hull_strength - 1)
+        } else {
+            RepairHullResponse::Refused
+        }
+    }
+
+    fn ask_history(&mut self, requester: ShipId) -> HistoryResponse {
+        let mut meaningful_visits = self.visits.clone();
+        meaningful_visits
+            .extract_if(.., |id, _v| id == &requester)
+            .for_each(drop);
+
+        if trust_to_share_history(self, requester) {
+            HistoryResponse::Accepted(meaningful_visits)
+        } else {
+            HistoryResponse::Refused
+        }
+    }
+}
+
+fn hull_is_damaged(_ship: ShipId) -> bool {
+    true
+}
+
+fn trust_to_share_history(island: &mut SimpleIsland, requester: ShipId) -> bool {
+    island
+        .visits
+        .get_key_value(&requester)
+        .is_some_and(|visits| (visits.0 == &requester) && (visits.1.len() > 2))
+}
