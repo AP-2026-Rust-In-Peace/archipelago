@@ -34,7 +34,7 @@ impl GameChart {
     }
 
     //? is this the best solution?
-    fn ship_state_as_mut(&mut self, ship: ShipId) -> &mut ShipState {
+    fn ship_state_mut(&mut self, ship: ShipId) -> &mut ShipState {
         self.ships.get_mut(usize::from(ship.0)).unwrap()
     }
 
@@ -186,7 +186,7 @@ impl Chart for GameChart {
     }
 
     fn apply(&mut self, validated: Self::ValidatedAction) {
-        let mut actor = self.ship_state_as_mut(validated.ship_id);
+        let mut actor = self.ship_state_mut(validated.ship_id);
         let ship_in_view: Vec<ShipId> = vec![]; //TODO
 
         let report: Vec<Report> = match validated.action {
@@ -197,7 +197,7 @@ impl Chart for GameChart {
             Action::Moor { island } => todo!(),
             Action::AskClue => todo!(),
             Action::Bombard { target } => {
-                self.ship_state_as_mut(target).hull -= 1;
+                self.ship_state_mut(target).hull -= 1;
                 /*vec![
                     Report {
                         to: BTreeSet::from(ship_in_view),
