@@ -34,15 +34,15 @@ impl Admiralty {
 
     pub fn run(&mut self) {
         self.send_welcomes();
-        while self.outcome.is_none() {
+        while self.outcome.is_none() && self.chart.round() == self.chart.params().round_cap {
             self.send_round_open();
             let responses = self.collect_round_responses();
             let results = self.process_round(&responses);
             let report = self.apply_round();
             self.send_round_results(&report, &results);
         }
-        self.send_game_over();
-        //self.close();
+        self.send_outcome(self.chart.round() == self.chart.params().round_cap);
+        //? self.close(); // self.cleanup();
     }
 
     fn send_to_ship(&mut self, ship_id: ShipId, message: AdmiraltyToShip<MapType>) {
@@ -205,26 +205,45 @@ impl Admiralty {
         };
 
         for (ship_id, rejection, letters) in results {
-            self.channel.send_to_ship(
-                *ship_id,
-                AdmiraltyToShip::RoundResult {
-                    round: self.chart.round() - 1,
-                    events: events_for_ship(ship_id),
-                    inbox: letters.clone(),
-                    rejected: *rejection,
-                },
-            );
+            if self.chart.is_sunken(*ship_id) {
+                self.send_game_over(*ship_id);
+            } else {
+                self.channel.send_to_ship(
+                    *ship_id,
+                    AdmiraltyToShip::RoundResult {
+                        round: self.chart.round() - 1,
+                        events: events_for_ship(ship_id),
+                        inbox: letters.clone(),
+                        rejected: *rejection,
+                    },
+                );
+            }
         }
     }
 
-    fn send_game_over(&mut self) {
+    fn send_game_over(&mut self, ship_id: ShipId) {
+        self.send_to_ship(
+            ship_id,
+            AdmiraltyToShip::GameOver {
+                round: self.chart.round() - 1, //? i think?
+                reason: EndReason::Sunk,
+                outcome: None, //? should always be none i think?
+            },
+        );
+    }
+
+    fn send_outcome(&mut self, is_round_cap: bool) {
         for ship_id in ShipId::ALL {
             self.send_to_ship(
                 ship_id,
                 AdmiraltyToShip::GameOver {
-                    round: self.chart.round() - 1, //? i think?
-                    reason: todo!(),
-                    outcome: todo!(),
+                    round: self.chart.round(),
+                    reason: if is_round_cap {
+                        EndReason::RoundCap
+                    } else {
+                        EndReason::Declared
+                    },
+                    outcome: self.outcome.clone(),
                 },
             );
         }
