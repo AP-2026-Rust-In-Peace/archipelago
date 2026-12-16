@@ -1,13 +1,16 @@
+use std::collections::BTreeSet;
+
 use crate::generation;
 use clues::Clue;
 use geometry::Cell;
 use shared::{IslandId, Params, Round, ShipId};
+use views::ShipStatus;
 
 pub(crate) struct ShipState {
     pub(crate) id: ShipId,
     pub(crate) pos: Cell,
     pub(crate) hull: u32,
-    pub(crate) clues: Vec<Clue>,
+    pub(crate) clues: BTreeSet<Clue>,
     pub(crate) ally: Option<ShipId>,
     pub(crate) outgoing_proposal: Option<ShipId>,
     pub(crate) moored_at: Option<IslandId>,
@@ -36,13 +39,26 @@ impl ShipState {
             hull,
             ally: None,
             outgoing_proposal: None,
-            clues: Vec::new(),
+            clues: BTreeSet::new(),
             moored_at: None,
             sunk_round: None,
         }
     }
 
-    pub(crate) const fn is_sunk(&self) -> bool {
-        self.sunk_round.is_some()
+    pub(crate) fn get_ship_status(&self) -> ShipStatus {
+        if let Some(sunk_round) = self.sunk_round {
+            ShipStatus::Sunk {
+                sunk_round,
+                full_strength_clues_at_sinking: self.clues.len(), //TODO: filter for full strength.
+            }
+        } else {
+            ShipStatus::Afloat {
+                position: self.pos,
+                hull: self.hull,
+                moored: self.moored_at.is_some(),
+                ally: self.ally,
+                owned_clues: self.clues.clone(), //? clone acceptable?
+            }
+        }
     }
 }

@@ -9,8 +9,8 @@ use islandtrait::island::{Island, MoorResponse};
 use messages::harness_prelude::Outcome;
 use messages::messages::info_types::Action;
 use shared::{IslandId, Params, Round, Seed, ShipId};
-use std::collections::{BTreeMap, BTreeSet};
-use views::{Event, Rejection, Report, ShipView, SpectatorView};
+use std::collections::BTreeMap;
+use views::{Rejection, Report, ShipView, SpectatorView};
 use wind::wind_at;
 
 mod clues;
@@ -39,7 +39,10 @@ impl GameChart {
     }
 
     fn afloat_ship_at(&self, cell: Cell) -> Option<ShipId> {
-        self.ships.iter().find(|s| !s.is_sunk() && s.pos == cell).map(|s| s.id)
+        self.ships
+            .iter()
+            .find(|s| !self.is_sunken(s.id) && s.pos == cell)
+            .map(|s| s.id)
     }
 
     fn island(&self, id: IslandId) -> Option<&dyn Island> {
@@ -64,7 +67,7 @@ impl Chart for GameChart {
     #[allow(clippy::too_many_lines)] //TODO: remove, temporary fix
     fn validate(&self, ship: ShipId, action: &Action) -> Result<Self::ValidatedAction, Rejection> {
         let actor = self.ship_state(ship);
-        if actor.is_sunk() {
+        if self.is_sunken(ship) {
             return Err(Rejection::TargetHasSunk);
         }
 
@@ -126,7 +129,7 @@ impl Chart for GameChart {
                     return Err(Rejection::TargetHasSunk); //? underspecified?
                 }
                 let tgt = self.ship_state(target);
-                if tgt.is_sunk() {
+                if self.is_sunken(tgt.id) {
                     return Err(Rejection::TargetHasSunk);
                 }
                 if actor.pos.distance(tgt.pos) > self.params.bombard_range {
@@ -142,7 +145,7 @@ impl Chart for GameChart {
                     return Err(Rejection::TargetHasSunk); //? underspecified? (AlreadyAllied is also possible)
                 }
                 let tgt = self.ship_state(to);
-                if tgt.is_sunk() {
+                if self.is_sunken(tgt.id) {
                     return Err(Rejection::TargetHasSunk);
                 }
                 if actor.ally.is_some() {
@@ -155,7 +158,7 @@ impl Chart for GameChart {
                     return Err(Rejection::TargetHasSunk); //? underspecified? (AlreadyAllied is also possible)
                 }
                 let prop = self.ship_state(proposer);
-                if prop.is_sunk() {
+                if self.is_sunken(prop.id) {
                     return Err(Rejection::TargetHasSunk);
                 }
                 if let Some(ally) = actor.ally
@@ -186,7 +189,7 @@ impl Chart for GameChart {
     }
 
     fn apply(&mut self, validated: Self::ValidatedAction) {
-        let mut actor = self.ship_state_mut(validated.ship_id);
+        let mut actor: &mut ShipState = self.ship_state_mut(validated.ship_id);
         let ship_in_view: Vec<ShipId> = vec![]; //TODO
 
         let report: Vec<Report> = match validated.action {
@@ -225,7 +228,16 @@ impl Chart for GameChart {
     }
 
     fn view_for(&self, ship: ShipId) -> Option<ShipView> {
-        todo!()
+        if self.is_sunken(ship) {
+            return None;
+        }
+
+        let actor = self.ship_state(ship);
+
+        Some(ShipView {
+            ship_position: todo!(),
+            ship_status: actor.get_ship_status(),
+        })
     }
 
     fn spectator_view(&self) -> SpectatorView {
@@ -253,7 +265,19 @@ impl Chart for GameChart {
     }
 
     fn is_sunken(&self, ship_id: ShipId) -> bool {
-        self.ship_state(ship_id).is_sunk()
+        match self.ship_state(ship_id).get_ship_status() {
+            views::ShipStatus::Afloat {
+                position,
+                hull,
+                moored,
+                ally,
+                owned_clues,
+            } => true,
+            views::ShipStatus::Sunk {
+                sunk_round,
+                full_strength_clues_at_sinking,
+            } => false,
+        }
     }
 
     fn learn(&mut self, to: ShipId, clues: &[Clue]) {
