@@ -633,7 +633,13 @@ impl Chart for GameChart {
         }
     }
 
+    //TODO: check if this is what is supposed to do
     fn learn(&mut self, to: ShipId, clues: &[Clue]) {
-        todo!()
+        let ship = self.ship_state_mut(to);
+        for clue in clues {
+            if !ship.clues.contains(clue) {
+                ship.clues.insert(*clue);
+            }
+        }
     }
 }
