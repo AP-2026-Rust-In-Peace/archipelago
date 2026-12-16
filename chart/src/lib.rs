@@ -522,6 +522,14 @@ impl Chart for GameChart {
         }
     }
 
+    /*  //TODO:
+            advance round, in this fixed order: increments the round (the wind changes), gives every Island its turn in
+        ascending identifier order (a moored Ship has waited one round more), then checks whether the game has ended
+        (correct declaration, round cap, or no Ship afloat). If a Ship leaves an Island before completing its wait, its
+        waiting progress is reset; mooring there again starts a new wait. Order and traversal are fixed because both
+        affect the outcome and must be identical in every implementation;
+    */
+
     fn advance_round(&mut self) -> Vec<Report> {
         self.round += 1;
         self.last_report = self.report.clone();
