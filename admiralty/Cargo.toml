@@ -9,3 +9,4 @@ messages.workspace = true
 conformance.workspace = true
 shared.workspace = true
 geometry.workspace = true
+views.workspace = true

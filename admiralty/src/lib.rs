@@ -1,62 +1,232 @@
 use chart::GameChart;
 
 use conformance::Chart;
-use geometry::Map;
-use messages::{harness_prelude::AdmiraltyChannelManager, messages::info_types::Outcome};
-use shared::{Params, Seed};
+use geometry::DefaultMap;
+use messages::{harness_prelude::*, messages::info_types::Outcome};
+use shared::{Params, Seed, ShipId, TurnMode, TurnToken};
+use views::{Event, Rejection, Report};
 
-pub struct Admiralty<T: Map + Clone + PartialEq + Send> {
-    channel: AdmiraltyChannelManager<T>,
+const DEADLINE_MS: u32 = 500;
+type MapType = DefaultMap;
+
+pub struct Admiralty {
+    channel: AdmiraltyChannelManager<MapType>,
     chart: GameChart,
     outcome: Option<Outcome>,
+    _turn_mode: TurnMode,
+    last_turn_token: u64,
 }
 
-impl<T: Map + Clone + PartialEq + Send> Admiralty<T> {
+//TODO: encode Conflic Order (protocol 13.2)
+//TODO: use turn_mode (now assumed as TurnMode::Simultaneus)
+impl Admiralty {
     #[must_use]
-    pub fn new(channel: AdmiraltyChannelManager<T>, params: Params) -> Self {
+    /// # Panics
+    pub fn new(channel: AdmiraltyChannelManager<MapType>, params: Params, turn_mode: TurnMode) -> Self {
         Self {
             channel,
             chart: GameChart::generate(Seed::default(), &params).expect("Remove this in the future"),
             outcome: None,
+            _turn_mode: turn_mode,
+            last_turn_token: 0,
         }
     }
 
-    pub fn run(&self) {
+    pub fn run(&mut self) {
         self.send_welcomes();
         while self.outcome.is_none() {
             self.send_round_open();
-            self.collect_round_responses();
-            self.send_round_results();
+            let responses = self.collect_round_responses();
+            let results = self.process_round(&responses);
+            let report = self.apply_round();
+            self.send_round_results(&report, &results);
         }
-        self.send_outcome();
+        self.send_game_over();
         //self.close();
     }
 
-    fn send_all(&self) {
-        todo!()
+    fn send_to_ship(&mut self, ship_id: ShipId, message: AdmiraltyToShip<MapType>) {
+        match self.channel.send_to_ship(ship_id, message) {
+            CommsOutcome::Success(_) => {}
+            CommsOutcome::Full => panic!("ADM->SHP FULL, message could not be sent."),
+            CommsOutcome::TimeOut => panic!("ADM->SHP TIMEOUT, message could not be sent."),
+            CommsOutcome::NonExistent => panic!("ADM->SHP NONEXISTENT, message could not be sent."),
+        }
     }
 
-    fn receive_all(&self) {
-        todo!()
+    fn send_welcomes(&mut self) {
+        for ship_id in ShipId::ALL {
+            self.send_to_ship(
+                ship_id,
+                AdmiraltyToShip::Welcome {
+                    ship: ship_id,
+                    roster: ShipId::ALL.to_vec(),
+                    params: self.chart.params(),
+                    map: self.chart.map_as_default_map().clone(),
+                    weather_seed: self.chart.weather_seed(),
+                },
+            );
+        }
     }
 
-    fn send_welcomes(&self) {
-        todo!()
+    fn receive_from_ship(&mut self, ship_id: ShipId) -> Option<ShipToAdmiralty> {
+        match self.channel.receive_from_ship(ship_id) {
+            CommsOutcome::Full => panic!("SHP->ADM TIMEOUT, message could not be sent."),
+            CommsOutcome::TimeOut | CommsOutcome::NonExistent => None, //? should ship be instantly removed in Timeout?
+            CommsOutcome::Success(msg) => match msg {
+                None => panic!("ADM->CHT SUCCESS, but message is None."),
+                Some(msg) => Some(msg),
+            },
+        }
     }
 
-    fn send_round_open(&self) {
-        todo!()
+    fn send_round_open(&mut self) {
+        //TODO: should drain ship channels.
+
+        for ship_id in ShipId::ALL {
+            if !self.chart.is_sunken(ship_id) //? maybe overkill?
+                && let Some(ship_view) = self.chart.view_for(ship_id)
+            {
+                let turn_token = self.next_turn_token();
+                self.send_to_ship(
+                    ship_id,
+                    AdmiraltyToShip::RoundOpen {
+                        round: self.chart.round(),
+                        deadline_ms: DEADLINE_MS,
+                        view: ship_view,
+                        token: turn_token, //TODO: should be better
+                    },
+                );
+            }
+        }
     }
 
-    fn collect_round_responses(&self) {
-        todo!()
+    fn next_turn_token(&mut self) -> TurnToken {
+        self.last_turn_token += 1;
+        TurnToken::new(self.last_turn_token)
     }
 
-    fn send_round_results(&self) {
-        todo!()
+    fn collect_round_responses(&mut self) -> Vec<(ShipId, Option<ShipToAdmiralty>, Vec<Delivered>)> {
+        let mut letters: Vec<(ShipId, Letter)> = Vec::new();
+        let mut responses = ShipId::ALL
+            .map(|ship_id| {
+                let response = self.receive_from_ship(ship_id);
+                if let Some(response) = response.clone() {
+                    //? is clone needed?
+                    match response.clone() {
+                        //? is clone needed?
+                        ShipToAdmiralty::Submit {
+                            round: _,
+                            token: _,
+                            action: _,
+                            outbox,
+                        } => {
+                            let mut mapped_outboxes: Vec<(ShipId, Letter)> =
+                                outbox.into_iter().map(|l| (ship_id, l)).collect();
+                            letters.append(&mut mapped_outboxes);
+                        } //? is clone needed?
+                    }
+                }
+                (ship_id, response, Vec::new())
+            })
+            .to_vec();
+
+        for response in &mut responses {
+            for letter in &letters {
+                if letter.1.to == response.0 {
+                    response.2.push(Delivered {
+                        round: self.chart.round(),
+                        from: letter.0,
+                        clues: letter.1.clues.clone(),
+                        text: letter.1.text.clone(),
+                    });
+                }
+            }
+        }
+
+        responses
     }
 
-    fn send_outcome(&self) {
-        todo!()
+    fn process_round(
+        &mut self,
+        responses: &[(ShipId, Option<ShipToAdmiralty>, Vec<Delivered>)],
+    ) -> Vec<(ShipId, Option<Rejection>, Vec<Delivered>)> {
+        responses
+            .iter()
+            .fold(Vec::new(), |mut acc, (ship_id, response, letters)| {
+                if let Some(response) = response {
+                    match response.clone() {
+                        //? could move check_letters call
+                        ShipToAdmiralty::Submit {
+                            round,
+                            token: _, //TODO: should be checked
+                            action,
+                            outbox: _,
+                        } => {
+                            if round != self.chart.round() {
+                                return acc;
+                            }
+
+                            if response.check_letters().is_err() {
+                                //TODO do smth with rejection
+                                acc.push((*ship_id, Some(Rejection::MailRefused), letters.clone()));
+                                return acc;
+                            }
+
+                            match self.chart.validate(*ship_id, &action) {
+                                Err(rejection) => {
+                                    acc.push((*ship_id, Some(rejection), letters.clone()));
+                                    return acc;
+                                }
+                                Ok(validated) => {
+                                    self.chart.apply(validated);
+                                    acc.push((*ship_id, None, letters.clone()));
+                                    return acc;
+                                }
+                            }
+                        }
+                    }
+                }
+                acc
+            })
+    }
+
+    fn apply_round(&mut self) -> Vec<Report> {
+        self.chart.advance_round()
+    }
+
+    fn send_round_results(&mut self, report: &[Report], results: &[(ShipId, Option<Rejection>, Vec<Delivered>)]) {
+        let events_for_ship = |ship_id| {
+            report
+                .iter()
+                .filter(move |report| report.to.contains(ship_id))
+                .map(|report| report.event.clone())
+                .collect::<Vec<Event>>()
+        };
+
+        for (ship_id, rejection, letters) in results {
+            self.channel.send_to_ship(
+                *ship_id,
+                AdmiraltyToShip::RoundResult {
+                    round: self.chart.round() - 1,
+                    events: events_for_ship(ship_id),
+                    inbox: letters.clone(),
+                    rejected: *rejection,
+                },
+            );
+        }
+    }
+
+    fn send_game_over(&mut self) {
+        for ship_id in ShipId::ALL {
+            self.send_to_ship(
+                ship_id,
+                AdmiraltyToShip::GameOver {
+                    round: self.chart.round() - 1, //? i think?
+                    reason: todo!(),
+                    outcome: todo!(),
+                },
+            );
+        }
     }
 }

@@ -10,6 +10,7 @@ dependencies = [
  "ap-2026-common-code-geometry",
  "ap-2026-common-code-messages",
  "ap-2026-common-code-shared",
+ "ap-2026-common-code-views",
  "chart",
 ]
 
