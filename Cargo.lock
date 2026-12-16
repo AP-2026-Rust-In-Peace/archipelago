@@ -104,6 +104,16 @@ dependencies = [
 ]
 
 [[package]]
+name = "ap-2026-common-code-wind"
+version = "0.1.0"
+source = "git+https://github.com/SharedCode-UniTn-AP-2026/Common_Code-AP_2026.git?rev=e18866e272cbddd235d22891d06b28b1ed141cc2#e18866e272cbddd235d22891d06b28b1ed141cc2"
+dependencies = [
+ "ap-2026-common-code-geometry",
+ "ap-2026-common-code-shared",
+ "rand",
+]
+
+[[package]]
 name = "cartographer"
 version = "0.1.0"
 
@@ -135,6 +145,7 @@ dependencies = [
  "ap-2026-common-code-messages",
  "ap-2026-common-code-shared",
  "ap-2026-common-code-views",
+ "ap-2026-common-code-wind",
  "rand",
  "rand_chacha",
 ]
