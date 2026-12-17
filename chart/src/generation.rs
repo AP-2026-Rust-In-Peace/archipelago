@@ -35,17 +35,23 @@ pub(crate) fn generate(seed: Seed, params: &Params) -> Result<GameChart, GenErro
     }
 
     let (base_gen_seed, weather_seed) = derive_seeds(seed);
-
+    
+    let mut last_err = GenError::Unsolvable;
     for attempt in 0..MAX_GEN_ATTEMPTS {
         let mut rng = ChaCha8Rng::seed_from_u64(base_gen_seed.wrapping_add(attempt));
 
-        let Ok((map, treasure)) = generate_map(params, &mut rng) else {
-            continue;
+        let (map, treasure) = match generate_map(params, &mut rng) {
+            Ok(res) => res,
+            Err(err) => {
+                last_err = err;
+                continue;
+            }
         };
 
         let clues = generate_clues(&map, treasure, params.island_count, &mut rng);
 
         if !is_solvable(&map, treasure, &clues) {
+            last_err = GenError::Unsolvable;
             continue;
         }
 
@@ -75,7 +81,7 @@ pub(crate) fn generate(seed: Seed, params: &Params) -> Result<GameChart, GenErro
         });
     }
 
-    Err(GenError::Unsolvable)
+    Err(last_err)
 }
 
 fn derive_seeds(game_seed: u64) -> (u64, u64) {
