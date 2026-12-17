@@ -1,12 +1,12 @@
 //use conformance::{Chart, GenError};
 use islandtrait::island::{HistoryResponse, Island, IslandInit, IslandResponse, MoorResponse, RepairHullResponse};
 use shared::{/*IslandId,*/ Round, ShipId};
-use std::collections::BTreeMap;
+use std::collections::{BTreeMap, BTreeSet};
 
 pub(crate) struct SimpleIsland {
     init: IslandInit,
     berth_number: u8,
-    berths: Vec<ShipId>,
+    berths: BTreeSet<ShipId>,
     visits: BTreeMap<ShipId, Vec<Round>>,
     wait_remaining: BTreeMap<ShipId, Round>,
     received_full_clue: BTreeMap<ShipId, bool>,
@@ -21,7 +21,7 @@ impl Island for SimpleIsland {
         SimpleIsland {
             init,
             berth_number: 6,
-            berths: Vec::new(),
+            berths: BTreeSet::new(),
             visits: BTreeMap::new(),
             wait_remaining: BTreeMap::new(),
             received_full_clue: BTreeMap::new(),
@@ -32,7 +32,7 @@ impl Island for SimpleIsland {
     fn moor(&mut self, ship: ShipId) {
         //what if moor rejects?
         if self.can_moor(ship) == MoorResponse::Accepted {
-            self.berths.push(ship);
+            self.berths.insert(ship);
             self.visits.entry(ship).or_default().push(self.round);
             self.wait_remaining.entry(ship).or_insert(5);
             self.received_full_clue.entry(ship).or_insert(false);
@@ -55,11 +55,9 @@ impl Island for SimpleIsland {
         self.berths.contains(&ship)
     }
 
-    fn leave_berth(&mut self, ship: ShipId) {
-        match self.berths.binary_search(&ship) {
-            Ok(x) => self.berths.remove(x),
-            Err(_) => ship,
-        };
+     fn leave_berth(&mut self, ship: ShipId) {
+        self.berths.remove(&ship);
+        self.wait_remaining.remove(&ship);
     }
 
     fn ask_clue(&mut self, ship: ShipId) -> IslandResponse {
