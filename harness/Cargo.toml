@@ -1,0 +1,16 @@
+[package]
+name = "harness"
+version = "0.1.0"
+edition = "2024"
+
+[dependencies]
+admiralty.path = "../admiralty"
+chart.path = "../chart"
+cartographer.path = "../cartographer"
+messages.workspace = true
+conformance.workspace = true
+shared.workspace = true
+geometry.workspace = true
+views.workspace = true
+discovery.workspace = true
+shiptrait.workspace = true
