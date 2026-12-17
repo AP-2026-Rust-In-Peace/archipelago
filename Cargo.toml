@@ -1,6 +1,7 @@
 [workspace]
-members = ["admiralty", "cartographer", "chart"]
+members = ["admiralty", "cartographer", "chart", "harness"]
 resolver = "3"
+default-members = ["harness"]
 
 [workspace.dependencies]
 geometry = { package = "ap-2026-common-code-geometry", git = "https://github.com/SharedCode-UniTn-AP-2026/Common_Code-AP_2026.git", rev = "5160b51e0440275082b5e9028a991b3838c27210" }
