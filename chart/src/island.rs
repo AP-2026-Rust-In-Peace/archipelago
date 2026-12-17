@@ -77,7 +77,7 @@ impl Island for SimpleIsland {
     }
 
     fn has_more_to_offer(&self, ship: ShipId) -> bool {
-        self.received_full_clue.contains_key(&ship)
+         !self.received_full_clue.get(&ship).copied().unwrap_or(false)
     }
 
     fn round_advance(&mut self, round: Round) {
