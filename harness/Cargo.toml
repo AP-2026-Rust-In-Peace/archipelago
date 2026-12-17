@@ -3,6 +3,10 @@ name = "harness"
 version = "0.1.0"
 edition = "2024"
 
+[features]
+default = []
+headless = []
+
 [dependencies]
 admiralty.path = "../admiralty"
 chart.path = "../chart"
@@ -14,3 +18,4 @@ geometry.workspace = true
 views.workspace = true
 discovery.workspace = true
 shiptrait.workspace = true
+tokio = {version = "1.54.2", features = ["rt-multi-thread", "macros"] }

@@ -1,3 +1,5 @@
+use std::{thread, time::Duration};
+
 use chart::GameChart;
 
 use conformance::Chart;
@@ -16,6 +18,15 @@ pub struct Admiralty {
     last_turn_token: u64,
 }
 
+fn wait(secs: u64) -> Result<String, String> {
+    let handle = thread::spawn(move || {
+        thread::sleep(Duration::from_millis(100));
+        "ready".to_string()
+    });
+
+    handle.join().map_err(|_| "worker thread panicked".to_string())
+}
+
 //TODO: encode Conflic Order (protocol 13.2)
 //TODO: use turn_mode (now assumed as TurnMode::Simultaneus)
 impl Admiralty {
@@ -32,25 +43,42 @@ impl Admiralty {
     }
 
     pub fn run(&mut self) {
+        println!("Admiralty: Sending Welcomes");
         self.send_welcomes();
-        while self.outcome.is_none() && self.chart.round() == self.chart.params().round_cap {
+        println!("Admiralty: Sent Welcomes");
+        while self.outcome.is_none() && (self.chart.round() + 1) <= self.chart.params().round_cap {
+            println!("Admiralty: {} Sending Round Open", self.chart.round());
             self.send_round_open();
+            println!("Admiralty: {} Sent Round Open", self.chart.round());
+            println!("Admiralty: {} Collecting Round Responses", self.chart.round());
             let responses = self.collect_round_responses();
+            println!("Admiralty: {} Collected Round Responses", self.chart.round());
+            println!("Admiralty: {} Processing Round", self.chart.round());
             let results = self.process_round(&responses);
+            println!("Admiralty: {} Processed Round", self.chart.round());
+            println!("Admiralty: {} Applying Round", self.chart.round());
             let report = self.apply_round();
+            println!("Admiralty: {} Applied Round", self.chart.round());
+            println!("Admiralty: {} Sending Round Results", self.chart.round());
             self.send_round_results(&report, &results);
+            println!("Admiralty: {} Sent Round Results", self.chart.round());
+            println!("Admiralty: {} Updating Cartographer", self.chart.round());
             self.update_chartographer(&report);
+            println!("Admiralty: {} Updated Cartographer", self.chart.round());
         }
+        println!("Admiralty: Sending Outcome");
         self.send_outcome(self.chart.round() == self.chart.params().round_cap);
+        println!("Admiralty: Sent Outcome");
         //? self.close(); // self.cleanup();
     }
 
     fn send_to_ship(&mut self, ship_id: ShipId, message: AdmiraltyToShip<MapType>) {
+        println!("Admiralty: sent message to {ship_id:?}");
         match self.channel.send_to_ship(ship_id, message) {
             CommsOutcome::Success(_) => {}
-            CommsOutcome::Full => panic!("ADM->SHP FULL, message could not be sent."),
-            CommsOutcome::TimeOut => panic!("ADM->SHP TIMEOUT, message could not be sent."),
-            CommsOutcome::NonExistent => panic!("ADM->SHP NONEXISTENT, message could not be sent."),
+            CommsOutcome::Full => println!("ADM->SHP FULL, message could not be sent."),
+            CommsOutcome::TimeOut => println!("ADM->SHP TIMEOUT, message could not be sent."),
+            CommsOutcome::NonExistent => println!("ADM->SHP NONEXISTENT, message could not be sent."),
         }
     }
 
@@ -71,11 +99,20 @@ impl Admiralty {
 
     fn receive_from_ship(&mut self, ship_id: ShipId) -> Option<ShipToAdmiralty> {
         match self.channel.receive_from_ship(ship_id) {
-            CommsOutcome::Full => panic!("SHP->ADM TIMEOUT, message could not be sent."),
+            CommsOutcome::Full => {
+                println!("SHP->ADM TIMEOUT, message could not be sent.");
+                None
+            }
             CommsOutcome::TimeOut | CommsOutcome::NonExistent => None, //? should ship be instantly removed in Timeout?
             CommsOutcome::Success(msg) => match msg {
-                None => panic!("ADM->CHT SUCCESS, but message is None."),
-                Some(msg) => Some(msg),
+                None => {
+                    println!("ADM->CHT SUCCESS, but message is None.");
+                    None
+                }
+                Some(msg) => {
+                    println!("Admiralty: msg received from {ship_id:?}");
+                    Some(msg)
+                }
             },
         }
     }
