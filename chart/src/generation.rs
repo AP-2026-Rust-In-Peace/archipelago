@@ -13,6 +13,7 @@ use shared::{IslandId, Params, Seed};
 use std::collections::{BTreeMap, BTreeSet, VecDeque};
 
 const MAX_GEN_ATTEMPTS: u64 = 1000;
+const MAX_ARCHIPELAGO_RADIUS: u32 = (i32::MAX / 2).cast_unsigned();
 
 pub const CORNER_DIRECTIONS: [Direction; 6] = [
     Direction::East,
@@ -24,6 +25,11 @@ pub const CORNER_DIRECTIONS: [Direction; 6] = [
 ];
 
 pub(crate) fn generate(seed: Seed, params: &Params) -> Result<GameChart, GenError> {
+    if params.archipelago_radius > MAX_ARCHIPELAGO_RADIUS {
+        // conformance::GenError has no dedicated variant for it
+        return Err(GenError::Unsolvable);
+    }
+
     if params.archipelago_radius <= params.vision_range {
         return Err(GenError::VisionRangeTooHigh);
     }
