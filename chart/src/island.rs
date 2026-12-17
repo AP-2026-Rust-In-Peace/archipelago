@@ -9,7 +9,7 @@ pub(crate) struct SimpleIsland {
     berths: BTreeSet<ShipId>,
     visits: BTreeMap<ShipId, Vec<Round>>,
     wait_remaining: BTreeMap<ShipId, Round>,
-    received_full_clue: BTreeMap<ShipId, bool>,
+    received_full_clue: BTreeSet<ShipId>,
     round: Round,
 }
 
@@ -24,7 +24,7 @@ impl Island for SimpleIsland {
             berths: BTreeSet::new(),
             visits: BTreeMap::new(),
             wait_remaining: BTreeMap::new(),
-            received_full_clue: BTreeMap::new(),
+            received_full_clue: BTreeSet::new(),
             round: 1,
         }
     }
@@ -34,8 +34,9 @@ impl Island for SimpleIsland {
         if self.can_moor(ship) == MoorResponse::Accepted {
             self.berths.insert(ship);
             self.visits.entry(ship).or_default().push(self.round);
-            self.wait_remaining.entry(ship).or_insert(5);
-            self.received_full_clue.entry(ship).or_insert(false);
+            if self.has_more_to_offer(ship) {
+                self.wait_remaining.entry(ship).or_insert(5);
+            }
         }
     }
 
@@ -60,15 +61,23 @@ impl Island for SimpleIsland {
         self.wait_remaining.remove(&ship);
     }
 
-    fn ask_clue(&mut self, ship: ShipId) -> IslandResponse {
-        if self.is_moored(ship) {
-            match self.remaining_wait(ship) {
-                Some(0) => IslandResponse::Respond(self.init.clue),
-                Some(n) => IslandResponse::Wait(n),
-                None => IslandResponse::NothingMore,
+     fn ask_clue(&mut self, ship: ShipId) -> IslandResponse {
+        if !self.is_moored(ship) {
+            return IslandResponse::Refused;
+        }
+
+        if !self.has_more_to_offer(ship) {
+            return IslandResponse::NothingMore;
+        }
+
+        match self.remaining_wait(ship) {
+            Some(0) => {
+                self.received_full_clue.insert(ship);
+                self.wait_remaining.remove(&ship);
+                IslandResponse::Respond(self.init.clue)
             }
-        } else {
-            IslandResponse::Refused
+            Some(n) => IslandResponse::Wait(n),
+            None => IslandResponse::NothingMore,
         }
     }
 
@@ -77,7 +86,7 @@ impl Island for SimpleIsland {
     }
 
     fn has_more_to_offer(&self, ship: ShipId) -> bool {
-         !self.received_full_clue.get(&ship).copied().unwrap_or(false)
+        !self.received_full_clue.contains(&ship)
     }
 
     fn round_advance(&mut self, round: Round) {
