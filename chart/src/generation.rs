@@ -44,8 +44,8 @@ pub(crate) fn generate(seed: Seed, params: &Params) -> Result<GameChart, GenErro
         }
 
         let mut islands: BTreeMap<IslandId, Box<dyn Island>> = BTreeMap::new();
-        for (i, clue) in clues.into_iter().enumerate() {
-            let id = IslandId(u8::try_from(i).expect("island_count fits in u8"));
+        for (i, &clue) in (0u8..).zip(&clues) {
+            let id = IslandId(i);
             let init = IslandInit {
                 clue,
                 seed: rng.next_u64(),
