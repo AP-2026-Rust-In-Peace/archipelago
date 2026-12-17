@@ -18,8 +18,8 @@ use wind::wind_at;
 
 mod clues;
 mod generation;
-mod state;
 mod island;
+mod state;
 
 pub struct GameChart {
     map: DefaultMap,

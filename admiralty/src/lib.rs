@@ -18,9 +18,9 @@ pub struct Admiralty {
     last_turn_token: u64,
 }
 
-fn wait(secs: u64) -> Result<String, String> {
+fn wait(half_secs: u64) -> Result<String, String> {
     let handle = thread::spawn(move || {
-        thread::sleep(Duration::from_millis(100));
+        thread::sleep(Duration::from_millis(half_secs * 500));
         "ready".to_string()
     });
 
@@ -47,6 +47,7 @@ impl Admiralty {
         self.send_welcomes();
         println!("Admiralty: Sent Welcomes");
         while self.outcome.is_none() && (self.chart.round() + 1) <= self.chart.params().round_cap {
+            let _ = wait(2);
             println!("Admiralty: {} Sending Round Open", self.chart.round());
             self.send_round_open();
             println!("Admiralty: {} Sent Round Open", self.chart.round());
