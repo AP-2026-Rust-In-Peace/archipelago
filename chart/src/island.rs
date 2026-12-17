@@ -84,6 +84,11 @@ impl Island for SimpleIsland {
 
     fn round_advance(&mut self, round: Round) {
         self.round = round;
+        for &ship in &self.berths {
+            if let Some(wait) = self.wait_remaining.get_mut(&ship) {
+                *wait = wait.saturating_sub(1);
+            }
+        }
     }
 
     fn repair_hull(&mut self, ship: ShipId) -> RepairHullResponse {
