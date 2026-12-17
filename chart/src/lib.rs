@@ -19,6 +19,7 @@ use wind::wind_at;
 mod clues;
 mod generation;
 mod state;
+mod island;
 
 pub struct GameChart {
     map: DefaultMap,

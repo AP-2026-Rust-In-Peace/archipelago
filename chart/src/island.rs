@@ -3,7 +3,7 @@ use islandtrait::island::{HistoryResponse, Island, IslandInit, IslandResponse, M
 use shared::{/*IslandId,*/ Round, ShipId};
 use std::collections::BTreeMap;
 
-struct SimpleIsland {
+pub(crate) struct SimpleIsland {
     init: IslandInit,
     berth_number: u8,
     berths: Vec<ShipId>,

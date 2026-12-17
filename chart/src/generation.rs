@@ -1,5 +1,6 @@
 use crate::clues::generate_clues;
 use crate::clues::is_solvable;
+use crate::island::SimpleIsland;
 use crate::{GameChart, ShipState};
 use conformance::GenError;
 use geometry::{Cell, DefaultMap, Direction, Terrain};
@@ -48,7 +49,7 @@ pub(crate) fn generate(seed: Seed, params: &Params) -> Result<GameChart, GenErro
                 seed: rng.next_u64(),
                 params: *params,
             };
-            //TODO: islands.insert(id, Box::new(MyIsland::new(init)));
+            islands.insert(id, Box::new(SimpleIsland::new(init)));
         }
 
         return Ok(GameChart {
