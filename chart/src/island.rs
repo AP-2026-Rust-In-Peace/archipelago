@@ -40,7 +40,7 @@ impl Island for SimpleIsland {
     }
 
     fn can_moor(&self, ship: ShipId) -> MoorResponse {
-        if u8::try_from(self.berths.len()).unwrap_or(0) < self.berth_number {
+        if self.berths.len() < usize::from(self.berth_number) {
             if self.berths.contains(&ship) {
                 MoorResponse::Refused
             } else {
@@ -88,10 +88,9 @@ impl Island for SimpleIsland {
 
     fn repair_hull(&mut self, ship: ShipId) -> RepairHullResponse {
         if hull_is_damaged(ship) {
-            //correct by technicality, hull_strength can either be 3 or 1, never in between, adding 2 would be enough
-            //i reckon doing self.params.hull_strength - ship.hull_strength is probably better
-            //but -1 can work for validation
-            RepairHullResponse::Accepted(self.init.params.hull_strength - 1)
+            // An afloat ship has hull >= 1, so at most (hull_strength - 1) points can be missing;
+    // Chart caps the final hull at params.hull_strength.
+            RepairHullResponse::Accepted(self.init.params.hull_strength.saturating_sub(1))
         } else {
             RepairHullResponse::Refused
         }
@@ -99,9 +98,7 @@ impl Island for SimpleIsland {
 
     fn ask_history(&mut self, requester: ShipId) -> HistoryResponse {
         let mut meaningful_visits = self.visits.clone();
-        meaningful_visits
-            .extract_if(.., |id, _v| id == &requester)
-            .for_each(drop);
+        meaningful_visits.remove(&requester);
 
         if trust_to_share_history(self, requester) {
             HistoryResponse::Accepted(meaningful_visits)
@@ -115,7 +112,7 @@ fn hull_is_damaged(_ship: ShipId) -> bool {
     true
 }
 
-fn trust_to_share_history(island: &mut SimpleIsland, requester: ShipId) -> bool {
+fn trust_to_share_history(island: &SimpleIsland, requester: ShipId) -> bool {
     island
         .visits
         .get_key_value(&requester)
