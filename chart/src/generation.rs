@@ -2,9 +2,11 @@ use crate::clues::generate_clues;
 use crate::clues::is_solvable;
 use crate::island::SimpleIsland;
 use crate::{GameChart, ShipState};
+use conformance::GenErrItem;
 use conformance::GenError;
 use geometry::{Cell, DefaultMap, Direction, Terrain};
-use islandtrait::island::{Island, IslandInit};
+use islandtrait::island::Island;
+use islandtrait::island::{IslandInit};
 use rand::{Rng, RngExt, SeedableRng};
 use rand_chacha::ChaCha8Rng;
 use shared::{IslandId, Params, Seed};
@@ -31,7 +33,7 @@ pub(crate) fn generate(seed: Seed, params: &Params) -> Result<GameChart, GenErro
     for attempt in 0..MAX_GEN_ATTEMPTS {
         let mut rng = ChaCha8Rng::seed_from_u64(base_gen_seed.wrapping_add(attempt));
 
-        let Some((map, treasure)) = generate_map(params, &mut rng) else {
+        let Ok((map, treasure)) = generate_map(params, &mut rng) else {
             continue;
         };
 
@@ -77,7 +79,7 @@ fn derive_seeds(game_seed: u64) -> (u64, u64) {
     (gen_seed, weather_seed)
 }
 
-fn generate_map<R: Rng>(params: &Params, rng: &mut R) -> Option<(DefaultMap, Cell)> {
+fn generate_map<R: Rng>(params: &Params, rng: &mut R) -> Result<(DefaultMap, Cell), GenError> {
     let r = params.archipelago_radius;
     let origin = Cell { q: 0, r: 0 };
 
@@ -92,25 +94,25 @@ fn generate_map<R: Rng>(params: &Params, rng: &mut R) -> Option<(DefaultMap, Cel
     }
 
     for i in 0..params.island_count {
-        place_island(&mut cells, IslandId(i), &forbidden, rng)?;
+        place_island(&mut cells, IslandId(i), &forbidden, rng).ok_or(GenError::CantPlace { item: GenErrItem::Island })?;
     }
 
     for _ in 0..params.cliff_count {
-        place_cliff(&mut cells, &forbidden, rng)?;
+        place_cliff(&mut cells, &forbidden, rng).ok_or(GenError::CantPlace { item: GenErrItem::Cliff })?;
     }
 
     for _ in 0..params.rock_count {
-        place_rock(&mut cells, &forbidden, rng)?;
+        place_rock(&mut cells, &forbidden, rng).ok_or(GenError::CantPlace { item: GenErrItem::Rock })?;
     }
 
     if !is_clear_water_connected(&cells, r) {
-        return None;
+        return Err(GenError::WaterNotConnected);
     }
 
-    let treasure = place_treasure(&cells, &forbidden, rng)?;
-    let map = DefaultMap::try_new(r, cells).ok()?;
+    let treasure = place_treasure(&cells, &forbidden, rng).ok_or(GenError::CantPlace { item: GenErrItem::Treasure })?;
+    let map = DefaultMap::try_new(r, cells).map_err(|_| GenError::Unsolvable)?;
 
-    Some((map, treasure))
+    Ok((map, treasure))
 }
 
 pub(crate) fn spawn_corners(radius: u32) -> [Cell; 6] {
