@@ -12,3 +12,5 @@ conformance.workspace = true
 shared.workspace = true
 geometry.workspace = true
 views.workspace = true
+discovery.workspace = true
+shiptrait.workspace = true

@@ -93,6 +93,16 @@ version = "0.1.0"
 source = "git+https://github.com/SharedCode-UniTn-AP-2026/Common_Code-AP_2026.git?rev=5160b51e0440275082b5e9028a991b3838c27210#5160b51e0440275082b5e9028a991b3838c27210"
 
 [[package]]
+name = "ap-2026-common-code-shiptrait"
+version = "0.1.0"
+source = "git+https://github.com/SharedCode-UniTn-AP-2026/Common_Code-AP_2026.git?rev=5160b51e0440275082b5e9028a991b3838c27210#5160b51e0440275082b5e9028a991b3838c27210"
+dependencies = [
+ "ap-2026-common-code-geometry",
+ "ap-2026-common-code-messages",
+ "crossbeam-channel",
+]
+
+[[package]]
 name = "ap-2026-common-code-views"
 version = "0.1.0"
 source = "git+https://github.com/SharedCode-UniTn-AP-2026/Common_Code-AP_2026.git?rev=5160b51e0440275082b5e9028a991b3838c27210#5160b51e0440275082b5e9028a991b3838c27210"
@@ -175,6 +185,22 @@ source = "registry+https://github.com/rust-lang/crates.io-index"
 checksum = "a31eee39dddec8330830986fcd7625edb5a24ec90ea038215273bbc3adb08ac6"
 
 [[package]]
+name = "discovery-one"
+version = "0.1.0"
+source = "git+https://github.com/AP-2026-Rust-In-Peace/discovery-one.git?branch=main#7642a702048148d46d161712a5ca3f683feb0e4f"
+dependencies = [
+ "ap-2026-common-code-clues",
+ "ap-2026-common-code-conformance",
+ "ap-2026-common-code-geometry",
+ "ap-2026-common-code-islandtrait",
+ "ap-2026-common-code-messages",
+ "ap-2026-common-code-shared",
+ "ap-2026-common-code-shiptrait",
+ "ap-2026-common-code-views",
+ "ap-2026-common-code-wind",
+]
+
+[[package]]
 name = "getrandom"
 version = "0.4.3"
 source = "registry+https://github.com/rust-lang/crates.io-index"
@@ -195,9 +221,11 @@ dependencies = [
  "ap-2026-common-code-geometry",
  "ap-2026-common-code-messages",
  "ap-2026-common-code-shared",
+ "ap-2026-common-code-shiptrait",
  "ap-2026-common-code-views",
  "cartographer",
  "chart",
+ "discovery-one",
 ]
 
 [[package]]
