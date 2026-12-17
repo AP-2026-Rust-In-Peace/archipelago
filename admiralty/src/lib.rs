@@ -12,7 +12,7 @@ pub struct Admiralty {
     channel: AdmiraltyChannelManager<MapType>,
     chart: GameChart,
     outcome: Option<Outcome>,
-    _turn_mode: TurnMode,
+    turn_mode: TurnMode,
     last_turn_token: u64,
 }
 
@@ -26,7 +26,7 @@ impl Admiralty {
             channel,
             chart: GameChart::generate(Seed::default(), &params).expect("Remove this in the future"),
             outcome: None,
-            _turn_mode: turn_mode,
+            turn_mode,
             last_turn_token: 0,
         }
     }
@@ -39,6 +39,7 @@ impl Admiralty {
             let results = self.process_round(&responses);
             let report = self.apply_round();
             self.send_round_results(&report, &results);
+            self.update_chartographer(&report);
         }
         self.send_outcome(self.chart.round() == self.chart.params().round_cap);
         //? self.close(); // self.cleanup();
@@ -246,5 +247,15 @@ impl Admiralty {
                 },
             );
         }
+    }
+
+    fn update_chartographer(&mut self, report: &[Report]) {
+        self.channel.send_to_cartographer(AdmiraltyToCartographer::State {
+            round: self.chart.round(),
+            state: self.chart.spectator_view(),
+            events: report.iter().map(|r| r.event.clone()).collect(),
+            mode: self.turn_mode,
+            letters: Vec::new(), //TODO: implement
+        });
     }
 }
