@@ -1,6 +1,6 @@
 use std::thread;
 
-use discovery::Ship;
+use discovery::TrainedShip;
 use geometry::DefaultMap;
 use messages::harness_prelude::*;
 
@@ -12,7 +12,7 @@ fn main() {
     let (admiralty_channel, ships_channels, _cartographer_channel) = generate_all_channel_managers::<DefaultMap>(10);
 
     for (_, ship_channel) in ships_channels {
-        thread::spawn(|| Ship::new(ship_channel).run());
+        thread::spawn(|| TrainedShip::new(ship_channel).run());
     }
 
     thread::spawn(|| Admiralty::new(admiralty_channel, Params::default(), TurnMode::Simultaneous).run());

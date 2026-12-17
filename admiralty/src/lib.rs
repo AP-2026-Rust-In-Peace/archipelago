@@ -6,7 +6,6 @@ use messages::{harness_prelude::*, messages::info_types::Outcome};
 use shared::{Params, Seed, ShipId, TurnMode, TurnToken};
 use views::{Event, Rejection, Report};
 
-const DEADLINE_MS: u32 = 500;
 type MapType = DefaultMap;
 
 pub struct Admiralty {
@@ -92,7 +91,7 @@ impl Admiralty {
                     ship_id,
                     AdmiraltyToShip::RoundOpen {
                         round: self.chart.round(),
-                        deadline_ms: DEADLINE_MS,
+                        deadline_ms: self.chart.params().round_deadline_ms,
                         view: ship_view,
                         token: turn_token, //TODO: should be better
                     },

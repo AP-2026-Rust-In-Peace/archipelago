@@ -187,7 +187,7 @@ checksum = "a31eee39dddec8330830986fcd7625edb5a24ec90ea038215273bbc3adb08ac6"
 [[package]]
 name = "discovery-one"
 version = "0.1.0"
-source = "git+https://github.com/AP-2026-Rust-In-Peace/discovery-one.git?branch=main#7642a702048148d46d161712a5ca3f683feb0e4f"
+source = "git+https://github.com/AP-2026-Rust-In-Peace/discovery-one.git?rev=13c15bf34428ebe86ac0e468e8eacbf4386b7b20#13c15bf34428ebe86ac0e468e8eacbf4386b7b20"
 dependencies = [
  "ap-2026-common-code-clues",
  "ap-2026-common-code-conformance",
