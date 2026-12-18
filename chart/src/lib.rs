@@ -627,12 +627,7 @@ impl Chart for GameChart {
             .enumerate()
             .for_each(|(i, s)| ship_views[i] = self.view_for(s.id));
 
-        //? hacky?
-        let events = if self.report.is_empty() {
-            self.last_report.clone()
-        } else {
-            self.report.clone()
-        };
+        let events = self.last_report.clone();
 
         SpectatorView {
             ship_position: Box::new(ShipArray(ship_position)),
