@@ -239,7 +239,7 @@ impl Chart for GameChart {
     #[allow(clippy::too_many_lines)]
     fn apply(&mut self, validated: Self::ValidatedAction) {
         let ship_id = validated.ship_id;
-        if usize::from(ship_id.0) >= self.ships.len() || self.is_sunken(ship_id) {
+        if usize::from(ship_id.0) >= self.ships.len() || self.is_sunken(ship_id) || self.outcome.is_some() {
             return;
         }
 
