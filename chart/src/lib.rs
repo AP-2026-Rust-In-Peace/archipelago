@@ -18,8 +18,8 @@ use wind::wind_at;
 
 mod clues;
 mod generation;
-mod state;
 mod island;
+mod state;
 
 pub struct GameChart {
     map: DefaultMap,
@@ -181,8 +181,8 @@ impl Chart for GameChart {
                 if self.is_sunken(tgt.id) {
                     return Err(Rejection::TargetHasSunk);
                 }
-                if actor.ally.is_some() {
-                    return Err(Rejection::AlreadyAllied { with: to }); //? underspecified?
+                if let Some(ally) = actor.ally {
+                    return Err(Rejection::AlreadyAllied { with: ally }); //? underspecified?
                 }
             }
 
