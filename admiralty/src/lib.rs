@@ -33,7 +33,7 @@ impl Admiralty {
 
     pub fn run(&mut self) {
         self.send_welcomes();
-        while self.outcome.is_none() && self.chart.round() == self.chart.params().round_cap {
+        while self.outcome.is_none() && self.chart.round() <= self.chart.params().round_cap {
             self.send_round_open();
             let responses = self.collect_round_responses();
             let results = self.process_round(&responses);
@@ -41,7 +41,7 @@ impl Admiralty {
             self.send_round_results(&report, &results);
             self.update_chartographer(&report);
         }
-        self.send_outcome(self.chart.round() == self.chart.params().round_cap);
+        self.send_outcome(self.chart.round() > self.chart.params().round_cap);
         //? self.close(); // self.cleanup();
     }
 
