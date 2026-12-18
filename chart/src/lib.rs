@@ -7,7 +7,7 @@ use conformance::{Chart, GenError};
 use geometry::{Cell, DefaultMap, Map, Terrain, visible};
 use islandtrait::island::{HistoryResponse, Island, IslandResponse, MoorResponse, RepairHullResponse};
 use messages::harness_prelude::Outcome;
-use messages::messages::info_types::Action;
+use messages::messages::info_types::{Action, ShipStanding};
 use shared::{IslandId, Params, Round, Seed, ShipId};
 use std::{
     collections::{BTreeMap, BTreeSet},
@@ -54,6 +54,24 @@ impl GameChart {
 
     fn island(&self, id: IslandId) -> Option<&dyn Island> {
         self.islands.get(&id).map(AsRef::as_ref)
+    }
+
+    fn build_ranking(&self) -> [ShipStanding; 6] {
+        let mut ranking: [ShipStanding; 6] = std::array::from_fn(|i| {
+            let ship = &self.ships[i];
+            let full_count = if ship.sunk_round.is_some() {
+                ship.full_clues_when_sunk.unwrap_or(0)
+            } else {
+                ship.clues.iter().filter(|c| self.world_clues.contains(c)).count()
+            };
+            ShipStanding {
+                ship: ship.id,
+                full_clues: u8::try_from(full_count).unwrap_or(u8::MAX),
+                sunk_round: ship.sunk_round,
+            }
+        });
+        ranking.sort_by(|a, b| b.full_clues.cmp(&a.full_clues).then_with(|| a.ship.cmp(&b.ship)));
+        ranking
     }
 
     //TODO: remove, hacky
@@ -527,18 +545,26 @@ impl Chart for GameChart {
         }
     }
 
-    /*  //TODO:
-            advance round, in this fixed order: increments the round (the wind changes), gives every Island its turn in
-        ascending identifier order (a moored Ship has waited one round more), then checks whether the game has ended
-        (correct declaration, round cap, or no Ship afloat). If a Ship leaves an Island before completing its wait, its
-        waiting progress is reset; mooring there again starts a new wait. Order and traversal are fixed because both
-        affect the outcome and must be identical in every implementation;
-    */
-
     fn advance_round(&mut self) -> Vec<Report> {
         self.round += 1;
-        self.last_report = self.report.clone();
-        self.report.clear();
+
+        for island in self.islands.values_mut() {
+            island.round_advance(self.round);
+        }
+
+        if self.outcome.is_none() {
+            if self.round > self.params.round_cap {
+                self.outcome = Some(Outcome::RoundCap {
+                    ranking: self.build_ranking(),
+                });
+            } else if self.ships.iter().all(|s| self.is_sunken(s.id)) {
+                self.outcome = Some(Outcome::AllSunk {
+                    ranking: self.build_ranking(),
+                });
+            }
+        }
+
+        self.last_report = std::mem::take(&mut self.report);
         self.last_report.clone()
     }
 
