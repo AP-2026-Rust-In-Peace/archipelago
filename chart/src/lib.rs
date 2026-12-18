@@ -455,19 +455,21 @@ impl Chart for GameChart {
                     }
 
                     self.report.push(Report {
-                        to: BTreeSet::from([ship_id]),
-                        event: Event::Inherited {
-                            from: target,
-                            clues: inherited_set,
-                        },
-                    });
-                    self.report.push(Report {
                         to: sunk_to,
                         event: Event::Sunk {
                             ship: target,
                             by: Some(ship_id),
                         },
                     });
+                    if !inherited_set.is_empty() {
+                        self.report.push(Report {
+                            to: BTreeSet::from([ship_id]),
+                            event: Event::Inherited {
+                                from: target,
+                                clues: inherited_set,
+                            },
+                        });
+                    }
                 }
             }
 
