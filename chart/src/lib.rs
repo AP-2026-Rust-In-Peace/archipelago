@@ -572,7 +572,7 @@ impl Chart for GameChart {
 
         let mut visible_ships: [Option<Cell>; 6] = [None; 6]; //TODO: probably change array to map
         self.ships.iter().enumerate().for_each(|(i, s)| {
-            if (self.is_sunken(s.id) && visible_cells.contains(&s.pos)) {
+            if !self.is_sunken(s.id) && visible_cells.contains(&s.pos) {
                 visible_ships[i] = Some(s.pos);
             }
         });
@@ -587,7 +587,7 @@ impl Chart for GameChart {
         //TODO: should probably implement ShipArray directly
         let mut ship_position: [Option<Cell>; 6] = [None; 6];
         self.ships.iter().enumerate().for_each(|(i, s)| {
-            if (self.is_sunken(s.id)) {
+            if !self.is_sunken(s.id) {
                 ship_position[i] = Some(s.pos);
             }
         });
@@ -634,17 +634,8 @@ impl Chart for GameChart {
 
     fn is_sunken(&self, ship_id: ShipId) -> bool {
         match self.ship_state(ship_id).get_ship_status() {
-            views::ShipStatus::Afloat {
-                position,
-                hull,
-                moored,
-                ally,
-                owned_clues,
-            } => true,
-            views::ShipStatus::Sunk {
-                sunk_round,
-                full_strength_clues_at_sinking,
-            } => false,
+            views::ShipStatus::Afloat { .. } => false,
+            views::ShipStatus::Sunk { .. } => true,
         }
     }
 
