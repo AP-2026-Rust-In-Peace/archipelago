@@ -16,7 +16,7 @@ pub(crate) struct ShipState {
     pub(crate) outgoing_proposal: Option<ShipId>,
     pub(crate) moored_at: Option<IslandId>,
     pub(crate) sunk_round: Option<Round>,
-    pub(crate) full_clues_when_sunk: Option<u8>,
+    pub(crate) full_clues_when_sunk: Option<usize>,
 }
 
 impl ShipState {
@@ -52,7 +52,7 @@ impl ShipState {
         if let Some(sunk_round) = self.sunk_round {
             ShipStatus::Sunk {
                 sunk_round,
-                full_strength_clues_at_sinking: self.clues.len(), //TODO: filter for full strength.
+                full_strength_clues_at_sinking: self.full_clues_when_sunk.unwrap_or(0),
             }
         } else {
             ShipStatus::Afloat {

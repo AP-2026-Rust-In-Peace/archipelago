@@ -269,14 +269,12 @@ impl Chart for GameChart {
                         let mut sunk_to = observers;
                         sunk_to.insert(ship_id);
 
-                        let full_count = u8::try_from(
-                            self.ship_state(ship_id)
-                                .clues
-                                .iter()
-                                .filter(|c| self.world_clues.contains(c))
-                                .count(),
-                        )
-                        .unwrap_or(u8::MAX);
+                        let full_count = self
+                            .ship_state(ship_id)
+                            .clues
+                            .iter()
+                            .filter(|c| self.world_clues.contains(c))
+                            .count();
 
                         let ally_opt = {
                             let actor = self.ship_state_mut(ship_id);
@@ -398,14 +396,12 @@ impl Chart for GameChart {
                     let mut sunk_to = observers;
                     sunk_to.insert(target);
 
-                    let full_count = u8::try_from(
-                        self.ship_state(target)
-                            .clues
-                            .iter()
-                            .filter(|c| self.world_clues.contains(c))
-                            .count(),
-                    )
-                    .unwrap_or(u8::MAX);
+                    let full_count = self
+                        .ship_state(target)
+                        .clues
+                        .iter()
+                        .filter(|c| self.world_clues.contains(c))
+                        .count();
 
                     let (stolen, ally_opt, moored_opt) = {
                         let tgt = self.ship_state_mut(target);
