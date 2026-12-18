@@ -194,13 +194,10 @@ impl Chart for GameChart {
                 if self.is_sunken(prop.id) {
                     return Err(Rejection::TargetHasSunk);
                 }
-                if let Some(ally) = actor.ally
-                /*|| prop.ally.is_some()
-                //? shouldn't be double checked, right?*/
-                {
+                if let Some(ally) = actor.ally {
                     return Err(Rejection::AlreadyAllied { with: ally });
                 }
-                if prop.outgoing_proposal != Some(ship) {
+                if prop.ally.is_some() || prop.outgoing_proposal != Some(ship) {
                     return Err(Rejection::NoSuchProposal);
                 }
             }
@@ -471,6 +468,11 @@ impl Chart for GameChart {
                     let prop = self.ship_state_mut(proposer);
                     prop.ally = Some(ship_id);
                     prop.outgoing_proposal = None;
+                }
+                for s in &mut self.ships {
+                    if s.outgoing_proposal == Some(ship_id) || s.outgoing_proposal == Some(proposer) {
+                        s.outgoing_proposal = None;
+                    }
                 }
 
                 let afloat: BTreeSet<ShipId> = self
