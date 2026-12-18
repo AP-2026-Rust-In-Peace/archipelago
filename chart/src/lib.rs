@@ -339,15 +339,18 @@ impl Chart for GameChart {
                 if let Some((repair_resp, history_resp)) = island_responses {
                     if let RepairHullResponse::Accepted(points) = repair_resp {
                         let max_hull = self.params.hull_strength;
-                        let new_hull = {
+                        let (old_hull, new_hull) = {
                             let actor = self.ship_state_mut(ship_id);
+                            let old = actor.hull;
                             actor.hull = actor.hull.saturating_add(points).min(max_hull);
-                            actor.hull
+                            (old, actor.hull)
                         };
-                        self.report.push(Report {
-                            to: private.clone(),
-                            event: Event::Repaired { island, hull: new_hull },
-                        });
+                        if new_hull > old_hull {
+                            self.report.push(Report {
+                                to: private.clone(),
+                                event: Event::Repaired { island, hull: new_hull },
+                            });
+                        }
                     }
 
                     if let HistoryResponse::Accepted(mut visits) = history_resp {

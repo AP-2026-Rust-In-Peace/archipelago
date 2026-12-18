@@ -98,14 +98,10 @@ impl Island for SimpleIsland {
         }
     }
 
-    fn repair_hull(&mut self, ship: ShipId) -> RepairHullResponse {
-        if hull_is_damaged(ship) {
-            // An afloat ship has hull >= 1, so at most (hull_strength - 1) points can be missing;
-    // Chart caps the final hull at params.hull_strength.
-            RepairHullResponse::Accepted(self.init.params.hull_strength.saturating_sub(1))
-        } else {
-            RepairHullResponse::Refused
-        }
+    fn repair_hull(&mut self, _ship: ShipId) -> RepairHullResponse {
+        // An afloat ship has hull >= 1, so at most (hull_strength - 1) points can be missing;
+        // Chart caps the final hull at params.hull_strength.
+        RepairHullResponse::Accepted(self.init.params.hull_strength.saturating_sub(1))
     }
 
     fn ask_history(&mut self, requester: ShipId) -> HistoryResponse {
@@ -118,10 +114,6 @@ impl Island for SimpleIsland {
             HistoryResponse::Refused
         }
     }
-}
-
-fn hull_is_damaged(_ship: ShipId) -> bool {
-    true
 }
 
 fn trust_to_share_history(island: &SimpleIsland, requester: ShipId) -> bool {
