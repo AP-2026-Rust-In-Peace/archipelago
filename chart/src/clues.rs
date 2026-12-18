@@ -1,26 +1,19 @@
-use std::collections::BTreeMap;
 use clues::{Axis, Bound, Clue};
 use geometry::{Cell, DefaultMap, Map, Terrain};
 use rand::{Rng, RngExt};
+use std::collections::BTreeMap;
 
 pub(crate) fn is_solvable(map: &DefaultMap, treasure: Cell, clues: &[Clue]) -> bool {
     if !clues.iter().all(|c| c.holds(treasure)) {
         return false;
     }
 
-    let mut matching = map
-        .water_cells()
-        .filter(|&cell| clues.iter().all(|c| c.holds(cell)));
+    let mut matching = map.water_cells().filter(|&cell| clues.iter().all(|c| c.holds(cell)));
 
     matching.next() == Some(treasure) && matching.next().is_none()
 }
 
-pub(crate) fn generate_clues<R: Rng>(
-    map: &DefaultMap,
-    treasure: Cell,
-    island_count: u8,
-    rng: &mut R,
-) -> Vec<Clue> {
+pub(crate) fn generate_clues<R: Rng>(map: &DefaultMap, treasure: Cell, island_count: u8, rng: &mut R) -> Vec<Clue> {
     let landmarks = island_landmarks(map);
     let mut pool = candidate_clues(treasure, &landmarks);
     let mut remaining: Vec<Cell> = map.water_cells().collect();
@@ -56,11 +49,7 @@ pub(crate) fn generate_clues<R: Rng>(
 fn candidate_clues(treasure: Cell, landmarks: &[Cell]) -> Vec<Clue> {
     let mut pool = Vec::new();
 
-    for (axis, coord) in [
-        (Axis::Q, treasure.q),
-        (Axis::R, treasure.r),
-        (Axis::S, treasure.s()),
-    ] {
+    for (axis, coord) in [(Axis::Q, treasure.q), (Axis::R, treasure.r), (Axis::S, treasure.s())] {
         pool.push(Clue::HalfPlane {
             axis,
             bound: Bound::AtLeast(coord),

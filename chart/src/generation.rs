@@ -6,7 +6,7 @@ use conformance::GenErrItem;
 use conformance::GenError;
 use geometry::{Cell, DefaultMap, Direction, Terrain};
 use islandtrait::island::Island;
-use islandtrait::island::{IslandInit};
+use islandtrait::island::IslandInit;
 use rand::{Rng, RngExt, SeedableRng};
 use rand_chacha::ChaCha8Rng;
 use shared::{IslandId, Params, Seed};
@@ -35,7 +35,7 @@ pub(crate) fn generate(seed: Seed, params: &Params) -> Result<GameChart, GenErro
     }
 
     let (base_gen_seed, weather_seed) = derive_seeds(seed);
-    
+
     let mut last_err = GenError::Unsolvable;
     for attempt in 0..MAX_GEN_ATTEMPTS {
         let mut rng = ChaCha8Rng::seed_from_u64(base_gen_seed.wrapping_add(attempt));
@@ -106,11 +106,15 @@ fn generate_map<R: Rng>(params: &Params, rng: &mut R) -> Result<(DefaultMap, Cel
     }
 
     for i in 0..params.island_count {
-        place_island(&mut cells, IslandId(i), &forbidden, rng).ok_or(GenError::CantPlace { item: GenErrItem::Island })?;
+        place_island(&mut cells, IslandId(i), &forbidden, rng).ok_or(GenError::CantPlace {
+            item: GenErrItem::Island,
+        })?;
     }
 
     for _ in 0..params.cliff_count {
-        place_cliff(&mut cells, &forbidden, rng).ok_or(GenError::CantPlace { item: GenErrItem::Cliff })?;
+        place_cliff(&mut cells, &forbidden, rng).ok_or(GenError::CantPlace {
+            item: GenErrItem::Cliff,
+        })?;
     }
 
     for _ in 0..params.rock_count {
@@ -121,7 +125,9 @@ fn generate_map<R: Rng>(params: &Params, rng: &mut R) -> Result<(DefaultMap, Cel
         return Err(GenError::WaterNotConnected);
     }
 
-    let treasure = place_treasure(&cells, &forbidden, rng).ok_or(GenError::CantPlace { item: GenErrItem::Treasure })?;
+    let treasure = place_treasure(&cells, &forbidden, rng).ok_or(GenError::CantPlace {
+        item: GenErrItem::Treasure,
+    })?;
     let map = DefaultMap::try_new(r, cells).map_err(|_| GenError::Unsolvable)?;
 
     Ok((map, treasure))

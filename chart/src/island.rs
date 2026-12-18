@@ -56,12 +56,12 @@ impl Island for SimpleIsland {
         self.berths.contains(&ship)
     }
 
-     fn leave_berth(&mut self, ship: ShipId) {
+    fn leave_berth(&mut self, ship: ShipId) {
         self.berths.remove(&ship);
         self.wait_remaining.remove(&ship);
     }
 
-     fn ask_clue(&mut self, ship: ShipId) -> IslandResponse {
+    fn ask_clue(&mut self, ship: ShipId) -> IslandResponse {
         if !self.is_moored(ship) {
             return IslandResponse::Refused;
         }
